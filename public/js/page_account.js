@@ -44,7 +44,8 @@ function couponsTab() {
             : b.status === 'paused' ? `<button class="btn sm ghost" data-cpstatus="${b.id}|active">${T('চালু করুন')}</button>` : ''}
             <button class="btn sm ghost" data-cpstatus="${b.id}|deleted">${T('মুছুন')}</button></div>` : ''}</div></div>`; }).join('') || `<p class="muted">${T('এখনো কোনো অফার দেননি।')}</p>`}
       <form class="form cpnew" data-cpnew><h4 style="margin:6px 0 0">${T('নতুন অফার দিন')}</h4>
-        <label class="field"><span>${T('প্রতিষ্ঠান')}</span><select name="listing">${c.listings.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>${T('কোন প্রতিষ্ঠানের অফার?')} *</span><select name="listing" required>${c.listings.filter(l => l.approved !== false).map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select>
+          ${c.listings.some(l => l.approved === false) ? `<em>${T('যাচাইয়ের অপেক্ষায় থাকা প্রতিষ্ঠান প্রকাশের পর এখানে আসবে।')}</em>` : ''}</label>
         <label class="field"><span>${T('অফার')} *</span><input name="title" required maxlength="120" placeholder="${T('যেমন: সব খাবারে ২০% ছাড়')}"></label>
         <label class="field"><span>${T('বিস্তারিত / শর্ত')}</span><input name="details" maxlength="600" placeholder="${T('যেমন: ৫০০ টাকার বেশি অর্ডারে')}"></label>
         <div class="two"><label class="field"><span>${T('শেষ তারিখ')}</span><input name="ends" type="date"></label>
@@ -52,6 +53,9 @@ function couponsTab() {
         <button class="btn block" type="submit">${T('অফার জমা দিন')}</button>
         <p class="muted" style="font-size:12.5px;margin:0">${T('অ্যাডমিন অনুমোদনের পর আপনার প্রতিষ্ঠানের পেজে দেখাবে।')}</p></form>`;
   }
+  else html += `<h4 style="margin:26px 0 10px">${T('আপনার প্রতিষ্ঠানের অফার দিন')}</h4>
+    <div class="note">${icon('store', 18)}<span>${T('নিজের দোকান বা প্রতিষ্ঠানের জন্য কুপন দিতে আগে প্রতিষ্ঠানটি যোগ করুন। প্রকাশ হলেই এখান থেকে অফার দিতে পারবেন।')}
+      <a href="#/add" style="font-weight:700;color:var(--brand)">${T('প্রতিষ্ঠান যোগ করুন')}</a></span></div>`;
   return html;
 }
 
@@ -80,12 +84,13 @@ export function init() {
       </form>`;
   };
   pages.account = (_, p) => {
-    if (!S.ME) { go('#/login?next=/account'); return ''; }
+    if (!S.ME) { go('#/login?next=' + encodeURIComponent('/account' + (p.toString() ? '?' + p : ''))); return ''; }
     const tab = p.get('tab') || 'biz', my = cache.my;
     if (!my || pages.account.stale) { pages.account.stale = false; api('/my').then(r => { cache.my = r; if (location.hash.startsWith('#/account')) render(); }).catch(e => toast(e.message)); }
     const soon = l => l.paidUntil && (new Date(l.paidUntil) - Date.now()) / 864e5 < 30;
     let body = '<div class="boot" style="min-height:160px"><div class="spinner"></div></div>';
-    if (my && tab === 'biz') body = my.listings.length ? `<div class="rows">${my.listings.map(l => { const [t, k] = STATE[l.state] || STATE.pending;
+    const addBiz = `<a class="btn block ghost" href="#/add" style="margin-bottom:12px">${icon('plus', 18)}${T('প্রতিষ্ঠান যোগ করুন')}</a>`;
+    if (my && tab === 'biz') body = my.listings.length ? `${addBiz}<p class="muted" style="font-size:12.5px;margin:0 2px 10px">${T('তথ্য বদলাতে "সম্পাদনা" চাপুন — অ্যাডমিন অনুমোদনের পর নতুন তথ্য দেখাবে।')}</p><div class="rows">${my.listings.map(l => { const [t, k] = STATE[l.state] || STATE.pending;
       return `<div class="row" style="align-items:flex-start">${media(l)}<div class="body"><b>${esc(l.name)}</b><div class="sub">${esc(subLabel(l))}${l.paidUntil ? ' · ' + T('মেয়াদ {d} পর্যন্ত', { d: fmtDate(l.paidUntil) }) : ''}</div>
         <div class="meta"><span class="tag ${k}">${T(t)}</span>${l.state === 'approved' ? `<span class="muted">${T('{v} ভিউ · {c} কল', { v: num(l.views), c: num(l.calls) })}</span>` : ''}</div>
         ${l.sponsored && l.state === 'approved' ? `<div class="sponsbox">${icon('sparkle', 15)}<span>${T('Sponsored — {n} বার মানুষের সামনে দেখানো হয়েছে', { n: num(l.imps || 0) })}${l.sponsoredUntil ? ' · ' + T('{d} পর্যন্ত', { d: fmtDate(l.sponsoredUntil) }) : ''}</span></div>` : ''}
@@ -95,7 +100,7 @@ export function init() {
           ${l.state === 'approved' ? `<a class="btn sm ghost" href="#/p/${l.id}">${T('দেখুন')}</a>` : ''}
           <a class="btn sm ghost" href="#/edit/listing/${l.id}">${icon('edit', 16)}${T('সম্পাদনা')}</a>
           ${['unpaid', 'pending', 'rejected', 'payment_rejected'].includes(l.state) ? `<button class="btn sm ghost" data-dellisting="${l.id}">${T('মুছুন')}</button>` : ''}</div></div></div>`; }).join('')}</div>`
-      : empty(T('এখনো কোনো ব্যবসা যুক্ত করেননি'), '', `<a class="btn sm" href="#/add">${T('ব্যবসা যুক্ত করুন')}</a>`, 'store');
+      : empty(T('এখনো কোনো প্রতিষ্ঠান যোগ করেননি'), T('দোকান, সেবা বা যেকোনো প্রতিষ্ঠান ফ্রিতে যোগ করুন।'), `<a class="btn sm" href="#/add">${T('প্রতিষ্ঠান যোগ করুন')}</a>`, 'store');
     if (my && tab === 'ads') body = my.classifieds.length ? `<div class="rows">${my.classifieds.map(a => { const k = KINDS[a.kind]; const live = a.review === 'approved' && a.expires * 1000 > Date.now();
       const [t, cl] = a.review === 'approved' ? (live ? ['প্রকাশিত', 'ok'] : ['মেয়াদ শেষ', 'bad']) : STATE[a.review] || STATE.pending;
       return `<div class="row">${media(a, '', k.color, k.icon)}<div class="body"><b>${esc(a.title)}</b><div class="sub">${T(k.bn)}${live ? ' · ' + T('{d} পর্যন্ত', { d: fmtDate(a.expires) }) : ''}</div>

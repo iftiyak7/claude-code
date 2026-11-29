@@ -347,6 +347,7 @@ def adm_reports(h):
     for r in rows:
         r['listingName'] = names.get(r['listing_id'], '—')
         r['reviewText'] = texts.get(r['review_id'])
+        r['media'] = json.loads(r['media']) if r.get('media') else None
     h.json(rows)
 
 

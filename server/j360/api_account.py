@@ -337,6 +337,7 @@ def my_delete_account(h):
         c.execute('UPDATE listings SET owner_id=NULL WHERE owner_id=?', (uid,))
         c.execute('UPDATE coupons SET owner_id=NULL WHERE owner_id=?', (uid,))
         c.execute('UPDATE payments SET user_id=NULL WHERE user_id=?', (uid,))
+        c.execute('UPDATE reports SET user_id=NULL WHERE user_id=?', (uid,))
         # uploaded photos and videos: removed unless a listing that stays still shows them
         for m in c.execute('SELECT name FROM media WHERE user_id=?', (uid,)).fetchall():
             if c.execute('SELECT 1 FROM listings WHERE doc LIKE ?', ('%/uploads/' + m['name'] + '%',)).fetchone():

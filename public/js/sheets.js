@@ -5,7 +5,7 @@ import { empty } from './components.js';
 import { catName, catOf, isTown, nameOf, townGroups } from './data.js';
 import { doLocate, go, render } from './router.js';
 import { norm } from './search.js';
-import { T, api, areaName, compress, esc, fmtDate, loc, ls, money, num, toast } from './util.js';
+import { T, api, areaName, compress, esc, fmtDate, loc, ls, money, num, toast, upload } from './util.js';
 
 /* ---------------- sheets ---------------- */
 function openSheet(html, mount) {
@@ -98,16 +98,57 @@ export const ctxbar = (shown, total, nearMode) => {
     <small>${nearMode ? (S.here ? T('আপনার লোকেশন থেকে দূরত্ব — কাছেরগুলো আগে') : T('{a} থেকে দূরত্ব — কাছেরগুলো আগে', { a: esc(areaName(a)) })) : a ? T('এই এলাকার {n}টি আগে, তারপর বাকি সব', { n: num(shown) }) : S.here ? T('দূরত্ব আপনার লোকেশন থেকে') : T('এলাকা বা লোকেশন দিলে কাছেরগুলো আগে দেখাবে')}</small></div>
     ${a ? `<button class="linkbtn" data-clrarea>${T('সব এলাকা')}</button>` : ''}<button class="chipbtn" data-areasheet>${T(a ? 'বদলান' : 'এলাকা বাছুন')}</button></div>`;
 };
+/* Photos and a video in a sheet (report, review): each file is uploaded as soon as it is picked, with a progress bar.
+   Signed-in people only (uploads belong to an account). */
+const SHEET_MEDIA = { images: 5, videos: 1 };
+function sheetMedia(sh) {
+  const box = sh.querySelector('[data-smedia]'), got = { images: [], videos: [] };
+  let busy = 0;
+  if (!box) return { get: () => got, busy: () => false };
+  const add = box.querySelector('label');
+  box.querySelector('input').onchange = async e => {
+    for (const file of [...e.target.files]) {
+      const kind = file.type.startsWith('video/') ? 'videos' : file.type.startsWith('image/') ? 'images' : null;
+      if (!kind) { toast(T('শুধু ছবি বা ভিডিও দেওয়া যায়')); continue; }
+      if (got[kind].length >= SHEET_MEDIA[kind]) { toast(T(kind === 'images' ? 'সর্বোচ্চ {n}টি ছবি' : 'সর্বোচ্চ {n}টি ভিডিও', { n: num(SHEET_MEDIA[kind]) })); continue; }
+      const tile = document.createElement('div');
+      tile.className = 'ph';
+      tile.innerHTML = kind === 'images' ? `<img src="${URL.createObjectURL(file)}" alt="">` : `<video src="${URL.createObjectURL(file)}" muted playsinline></video><span class="vtag">${icon('video', 13)}</span>`;
+      tile.insertAdjacentHTML('beforeend', '<span class="prog"><i></i></span>');
+      box.insertBefore(tile, add);
+      const slot = { url: null }; got[kind].push(slot); busy++;
+      try {
+        const blob = kind === 'images' ? await compress(file, 1600, .8) : file;
+        const r = await upload(blob, kind === 'images' ? 'image/jpeg' : file.type || 'video/mp4', pct => { tile.querySelector('.prog i').style.width = pct + '%'; });
+        slot.url = r.url; tile.querySelector('.prog').remove();
+        const x = document.createElement('button'); x.type = 'button'; x.innerHTML = icon('x', 14); x.setAttribute('aria-label', T('সরান'));
+        x.onclick = () => { got[kind] = got[kind].filter(v => v !== slot); tile.remove(); };
+        tile.appendChild(x);
+      } catch (er) { toast(er.message); got[kind] = got[kind].filter(v => v !== slot); tile.remove(); }
+      busy--;
+    }
+    e.target.value = '';
+  };
+  return { get: () => ({ images: got.images.map(v => v.url).filter(Boolean), videos: got.videos.map(v => v.url).filter(Boolean) }), busy: () => busy > 0 };
+}
+const mediaField = label => S.ME ? `<div class="field"><span>${T(label)}</span><div class="photos" data-smedia>
+    <label>${icon('camera', 22)}<input type="file" accept="image/*,video/*" multiple></label></div>
+    <em>${T('সর্বোচ্চ {a}টি ছবি ও {b}টি ভিডিও', { a: num(SHEET_MEDIA.images), b: num(SHEET_MEDIA.videos) })}</em></div>`
+  : `<p class="muted" style="font-size:12.5px;margin:0">${T('ছবি বা ভিডিও দিতে')} <a href="#/login?next=${encodeURIComponent(location.hash.slice(1) || '/')}" style="color:var(--brand);font-weight:600">${T('লগইন করুন')}</a></p>`;
+
 export function reportSheet(target) {
   const review = target.review;
   openSheet(`${sheetHead(review ? T('রিভিউ রিপোর্ট করুন') : T('ভুল তথ্য জানান'))}
     <div class="form"><label class="field"><span>${review ? T('কেন অনুপযুক্ত?') : T('কী ভুল আছে?')}</span>
     <textarea maxlength="600" placeholder="${review ? T('ভুয়া, অপমানজনক, ব্যক্তিগত তথ্য…') : T('ফোন নম্বর বদলেছে, ঠিকানা ভুল, বন্ধ হয়ে গেছে, ভুয়া বিজ্ঞাপন…')}"></textarea></label>
+    ${mediaField('ছবি বা ভিডিও (ঐচ্ছিক) — যেমন নতুন সাইনবোর্ড বা নম্বর')}
     <button class="btn block" data-send>${T('পাঠান')}</button></div>`, sh => {
+    const media = sheetMedia(sh);
     sh.querySelector('[data-send]').onclick = async () => {
       const reason = sh.querySelector('textarea').value.trim();
       if (!reason) return toast(T('কারণ লিখুন'));
-      try { await api('/reports', { ...target, reason }); closeSheet(); toast(T('ধন্যবাদ! আমরা দ্রুত পর্যালোচনা করব।')); } catch (e) { toast(e.message); }
+      if (media.busy()) return toast(T('ছবি/ভিডিও আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন'));
+      try { await api('/reports', { ...target, reason, ...media.get() }); closeSheet(); toast(T('ধন্যবাদ! আমরা দ্রুত পর্যালোচনা করব।')); } catch (e) { toast(e.message); }
     };
   });
 }
@@ -119,29 +160,23 @@ export function reviewSheet(it) {
     <div style="text-align:center"><div class="muted" style="font-size:13px;margin-bottom:8px">${esc(nameOf(it))}</div>${pick('stars')}</div>
     ${crit.map((x, n) => `<div class="critrow"><span>${esc(T(x))}</span>${pick('c' + n, 'sm')}</div>`).join('')}
     <label class="field"><span>${T('অভিজ্ঞতা')}</span><textarea maxlength="1500" data-text placeholder="${T('কেমন লাগল? অন্যদের জন্য উপকারী তথ্য লিখুন')}"></textarea></label>
-    <div class="photos" data-photos><label>${icon('camera', 22)}<input type="file" accept="image/*"></label></div>
+    ${mediaField('ছবি ও ভিডিও (ঐচ্ছিক)')}
     ${it.cat === 'hospital' ? `<div class="note warn">${icon('info', 16)}<span>${T('রোগীর ব্যক্তিগত তথ্য লিখবেন না। চিকিৎসক সম্পর্কে অভিযোগ বিশেষ মডারেশনে যায়।')}</span></div>` : ''}
     <p class="muted" style="font-size:12.5px;margin:0">${T('রিভিউতে আপনার নাম দেখাবে: {name}', { name: esc(S.ME.name) })}</p>
     <button class="btn block" data-submit>${T('রিভিউ জমা দিন')}</button></div>`, sh => {
-    let photo = null;
+    const media = sheetMedia(sh);
     sh.addEventListener('click', e => {
       const b = e.target.closest('.starpick button');
       if (b) { const p = b.parentElement; p.dataset.val = b.dataset.v; p.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v <= +b.dataset.v)); }
-      if (e.target.closest('[data-rmphoto]')) { photo = null; sh.querySelector('.ph')?.remove(); }
     });
-    sh.querySelector('input[type=file]').onchange = async e => {
-      try { photo = await compress(e.target.files[0], 1080, .78);
-        sh.querySelector('.ph')?.remove();
-        sh.querySelector('[data-photos]').insertAdjacentHTML('afterbegin', `<div class="ph"><img src="${photo}" alt=""><button data-rmphoto>${icon('x', 14)}</button></div>`);
-      } catch (er) { toast(er.message); }
-    };
     sh.querySelector('[data-submit]').onclick = async ev => {
       const stars = +sh.querySelector('[data-field=stars]').dataset.val || 0;
       if (!stars) return toast(T('স্টার রেটিং দিন'));
       const cr = {}; crit.forEach((k, n) => { const v = +sh.querySelector(`[data-field=c${n}]`).dataset.val; if (v) cr[k] = v; });
+      if (media.busy()) return toast(T('ছবি/ভিডিও আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন'));
       ev.target.disabled = true;
       try {
-        await api('/reviews', { listing: it.id, stars, crit: cr, text: sh.querySelector('[data-text]').value, photo });
+        await api('/reviews', { listing: it.id, stars, crit: cr, text: sh.querySelector('[data-text]').value, ...media.get() });
         closeSheet(); toast(T('রিভিউয়ের জন্য ধন্যবাদ!')); await refresh(); render();
       } catch (er) { toast(er.message); ev.target.disabled = false; }
     };

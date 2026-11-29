@@ -28,7 +28,7 @@ export function init() {
     if (tab === 'hidden') list = list.filter(r => r.hidden);
     shell('reviews', T('রিভিউ'), '', `<div class="tabs">${[['all', 'সব', S.reviews.length], ['reported', 'রিপোর্টেড', S.reviews.filter(r => r.reported).length], ['hidden', 'লুকানো', S.reviews.filter(r => r.hidden).length]]
       .map(([k, t, n]) => `<a class="${tab === k ? 'on' : ''}" href="#/reviews?tab=${k}">${T(t)} (${num(n)})</a>`).join('')}</div>
-      <div class="card">${list.map(r => `<div class="item" style="align-items:flex-start">${r.photo ? `<img class="rvphoto" src="${esc(r.photo)}" alt="">` : ''}<div class="body">
+      <div class="card">${list.map(r => `<div class="item" style="align-items:flex-start">${(r.images || []).slice(0, 1).map(u => `<img class="rvphoto" src="${esc(u)}" alt="">`).join('')}<div class="body">
         <b><span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</span> · <a href="#/listings/${r.listing}">${esc(r.listingName)}</a></b>
         <small>${esc(r.name || '—')} · ${date(r.t)} · ${T('উপকারী')} ${num(r.up)} · ${T('অনুপকারী')} ${num(r.down)} ${r.reported ? `<span class="tag bad">${T('রিপোর্টেড')}</span>` : ''}${r.hidden ? `<span class="tag">${T('লুকানো')}</span>` : ''}</small>
         ${r.crit ? `<div class="tags" style="margin-top:6px">${Object.entries(r.crit).map(([k, v]) => `<span class="tag">${esc(T(k))} ${num(v)}/${num(5)}</span>`).join('')}</div>` : ''}
@@ -44,7 +44,8 @@ export function init() {
       <div class="card">${S.reports.map(r => { const [t, ic, c] = K[r.kind] || K.info;
         return `<div class="item" style="align-items:flex-start;${r.done ? 'opacity:.55' : ''}"><span class="thumb" style="--c:${c}">${icon(ic, 20)}</span>
         <div class="body"><b>${T(t)} · ${r.kind === 'classified' ? `<a href="/app/#/ad/${esc(r.listing_id)}" target="_blank">${esc(r.listingName)}</a>` : `<a href="#/listings/${esc(r.listing_id)}">${esc(r.listingName)}</a>`}</b>
-        <small>${date(r.created_at)}${r.done ? ' · ' + T('সমাধান হয়েছে') : ''}</small><p>${esc(r.reason)}</p>${r.reviewText ? `<p class="muted">${T('রিভিউ')}: "${esc(r.reviewText)}"</p>` : ''}</div>
+        <small>${date(r.created_at)}${r.done ? ' · ' + T('সমাধান হয়েছে') : ''}</small><p>${esc(r.reason)}</p>${r.reviewText ? `<p class="muted">${T('রিভিউ')}: "${esc(r.reviewText)}"</p>` : ''}
+        ${r.media ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(r.media.images || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="rvphoto" src="${esc(u)}" alt=""></a>`).join('')}${(r.media.videos || []).map(u => `<video class="rvphoto" src="${esc(u)}" controls preload="none"></video>`).join('')}</div>` : ''}</div>
         <div class="acts">${r.kind === 'review' && r.review_id && !r.done ? `<button class="btn sm red" data-hiderv="${esc(r.review_id)}" data-h="1">${T('রিভিউ লুকান')}</button>` : ''}
           ${r.kind === 'info' ? `<a class="btn sm ghost" href="#/listings/${esc(r.listing_id)}">${icon('edit', 16)}${T('তথ্য ঠিক করুন')}</a>` : ''}
           ${r.kind === 'classified' && !r.done ? `<button class="btn sm red" data-cldel="${esc(r.listing_id)}">${T('বিজ্ঞাপন মুছুন')}</button>` : ''}

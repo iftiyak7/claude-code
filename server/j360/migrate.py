@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS claims (
 MIGRATIONS = [('listings', 'owner_id', 'INTEGER'), ('listings', 'plan', 'TEXT'), ('listings', 'paid_until', 'TEXT'),
               ('reviews', 'user_id', 'INTEGER'), ('admins', 'role', "TEXT NOT NULL DEFAULT 'owner'"),
               ('users', 'terms_v', 'INTEGER'), ('users', 'terms_at', 'INTEGER'), ('listings', 'imps', 'INTEGER NOT NULL DEFAULT 0'),
-              ('admins', 'totp', 'TEXT')]
+              ('admins', 'totp', 'TEXT'), ('reviews', 'media', 'TEXT'), ('reports', 'media', 'TEXT'), ('reports', 'user_id', 'INTEGER')]
 
 
 def users_allow_google(c):

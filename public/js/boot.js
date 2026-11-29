@@ -80,11 +80,12 @@ export function init() {
   document.addEventListener('touchmove', e => { if (y0 == null) return; dy = (e.touches[0].clientY - y0) * .5; if (dy > 0) setPtr(dy); else { y0 = null; setPtr(0); } }, { passive: true });
   document.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; if (dy > 64) hardRefresh(); else setPtr(0); }, { passive: true });
   (async () => {
+    // Pages that need an account wait for this answer instead of sending a signed-in person to the login page.
+    const meP = api('/auth/me').catch(() => null).then(me => { S.ME = me; S.meReady = true; if (S.waitMe && S.D) { S.waitMe = false; render(); } return me; });
     const cached = ls.get('boot', null);
     if (cached?.categories && cached.plans) { setData(cached); render(); welcome(); }
     try {
-      const [changed, me] = await Promise.all([refresh(), api('/auth/me').catch(() => null)]);
-      S.ME = me;
+      const [changed, me] = await Promise.all([refresh(), meP]);
       if (changed || me) render();
       welcome();
       loaded();

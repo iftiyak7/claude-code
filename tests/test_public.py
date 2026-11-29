@@ -75,6 +75,26 @@ class PublicTest(ServerTest):
         st, _ = self.srv.client().post('/reviews', {'listing': 'h-general', 'stars': 5})
         self.assertEqual(st, 401)
 
+    def test_reviews_and_reports_carry_photos_and_a_video(self):
+        import json as j
+        u, other = self.srv.client(), self.srv.client()
+        u.register()
+        other.register()
+        up = lambda c, data, t: j.loads(c.raw('POST', '/api/my/media', data, {'Content-Type': t})[1])['url']
+        imgs = [up(u, b'\xff\xd8\xff\xe0' + bytes([i]) * 2000, 'image/jpeg') for i in range(6)]
+        vid = up(u, b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 3000, 'video/mp4')
+        theirs = up(other, b'\xff\xd8\xff\xe0' + b'\x07' * 2000, 'image/jpeg')
+        self.ok(u.post('/reviews', {'listing': 'h-general', 'stars': 4, 'text': 'ভালো', 'images': imgs + [theirs], 'videos': [vid]}))
+        rv = [r for r in self.ok(u.get('/listings/h-general/reviews'))['reviews'] if r['text'] == 'ভালো'][0]
+        self.assertEqual(rv['images'], imgs[:5])                       # at most five, and only the person's own uploads
+        self.assertEqual(rv['videos'], [vid])
+        # "wrong or outdated?" with photos (signed in); someone not signed in can still report, without files
+        self.ok(u.post('/reports', {'listing': 'h-general', 'reason': 'নম্বর বদলেছে', 'images': imgs[:2], 'videos': [vid]}))
+        self.ok(self.srv.client().post('/reports', {'listing': 'h-general', 'reason': 'বন্ধ', 'images': imgs[:1]}))
+        reps = {r['reason']: r for r in self.ok(self.srv.admin().get('/admin/reports'))}
+        self.assertEqual(reps['নম্বর বদলেছে']['media'], {'images': imgs[:2], 'videos': [vid]})
+        self.assertIsNone(reps['বন্ধ']['media'])
+
     def test_map_link_only_reads_coordinates(self):
         c = self.srv.client()
         r = self.ok(c.post('/maplink', {'url': 'https://www.google.com/maps/place/x/@23.1667,89.2089,17z'}))

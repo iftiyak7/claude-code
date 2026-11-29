@@ -115,15 +115,15 @@ export function init() {
   /* ---------------- add / post ---------------- */
   pages.add = () => {
     // One grid of cards for everything that can be added: the categories, then ads (and, on the website, promotion).
-    const card = (href, c, ic, title, sub, paid) => `<a href="${href}" style="--c:${esc(c)}"><span>${icon(ic, 24)}</span>
-        <b>${esc(title)}${paid ? ` <i class="tag ad">${T('পেইড')}</i>` : ''}</b><small>${esc(sub)}</small></a>`;
+    const card = (href, c, ic, title, sub, paid) => `<a href="${href}" style="--c:${esc(c)}"><i class="tag ${paid ? 'ad' : 'ok'} corner">${T(paid ? 'পেইড' : 'ফ্রি')}</i><span>${icon(ic, 24)}</span>
+        <b>${esc(title)}</b><small>${esc(sub)}</small></a>`;
     const ads = [['job', 'briefcase', '#f2711c', 'চাকরির বিজ্ঞাপন', 'আপনার প্রতিষ্ঠানে লোক নিন'],
       ['rent', 'home', '#4f6bed', 'বাসা / ফ্ল্যাট ভাড়া', 'টু-লেট বিজ্ঞাপন দিন'],
       ['mess', 'bed', '#0f9fa8', 'মেস / সিট ভাড়া', 'খালি সিটের খবর দিন'],
       ['tuition', 'cap', '#7c5cff', 'টিউশন', 'গৃহশিক্ষক খুঁজুন বা টিউশনি দিন']].filter(() => S.D.site?.classifieds !== 'hide');
     return `${topbar(T('কী যোগ করতে চান?'))}
       ${S.ME ? '' : `<div class="note">${icon('user', 18)}<span>${T('যোগ করতে অ্যাকাউন্ট লাগবে।')} <a href="#/login?next=/add" style="font-weight:700;color:var(--brand)">${T('লগইন / অ্যাকাউন্ট খুলুন')}</a></span></div>`}
-      <h4 class="addhead">${T('কোন ক্যাটাগরিতে যোগ করবেন?')} <span class="tag ok">${T('ফ্রি')}</span></h4>
+      <h4 class="addhead">${T('কোন ক্যাটাগরিতে যোগ করবেন?')}</h4>
       <div class="addcats">${S.D.categories.map(c => card(`#/post/listing?mode=free&cat=${esc(c.id)}`, c.color, c.icon, catName(c),
         Object.keys(c.subs || {}).slice(0, 3).map(k => subName(c, k)).join(', '))).join('')}
         ${ads.map(([to, ic, c, t, d]) => card('#/post/' + to, c, ic, T(t), T(d))).join('')}
@@ -284,7 +284,10 @@ export function init() {
     const t = ls.get('theme', 'auto'), site = S.D.site || {};
     const android = /Android/i.test(navigator.userAgent) && !APP_UA && S.D.app?.file;
     return `${topbar(T('প্রোফাইল'))}
-    ${S.ME ? `<a class="profilehead" href="#/account"><span class="avatar">${esc(S.ME.name[0])}</span><div style="flex:1"><b>${esc(S.ME.name)}</b><span class="muted" style="font-size:13px">${T('আমার ব্যবসা, বিজ্ঞাপন ও সেটিংস')}</span></div>${icon('chevR', 18)}</a>`
+    ${S.ME ? `<a class="profilehead" href="#/account"><span class="avatar">${esc(S.ME.name[0])}</span><div style="flex:1"><b>${esc(S.ME.name)}</b><span class="muted" style="font-size:13px">${T('আমার ব্যবসা, বিজ্ঞাপন ও সেটিংস')}</span></div>${icon('chevR', 18)}</a>
+      <div class="panel" style="margin-top:12px">
+        <a class="li" href="#/account?tab=biz"><span class="ib">${icon('store', 18)}</span><div>${T('আমার প্রতিষ্ঠান')}<small>${T('যোগ করুন বা তথ্য সম্পাদনা করুন')}</small></div>${icon('chevR', 18)}</a>
+        <a class="li" href="#/account?tab=coupons"><span class="ib">${icon('tag', 18)}</span><div>${T('অফার ও কুপন দিন')}<small>${T('প্রতিষ্ঠান বেছে কুপন দিন')}</small></div>${icon('chevR', 18)}</a></div>`
       : `<div class="authpromo"><span class="brandmark">${LOGO}</span><div><b>${T('অ্যাকাউন্ট খুলুন')}</b><small>${T('রিভিউ দিন, ব্যবসা যুক্ত করুন, ফ্রি বিজ্ঞাপন দিন')}</small></div>
         <a class="btn sm" href="#/login?next=/account">${T('লগইন')}</a></div>${googleBtn() ? `<div style="margin:10px 0 0">${googleBtn()}</div>` : ''}`}
     <div class="stat3"><div><b>${num(saved().length)}</b><small>${T('সেভ করা')}</small></div><div><b>${num(ls.get('recent', []).length)}</b><small>${T('দেখেছেন')}</small></div><div><b>${num(S.D.listings.length)}</b><small>${T('মোট তথ্য')}</small></div></div>

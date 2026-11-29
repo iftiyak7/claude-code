@@ -9,6 +9,8 @@ from .util import ApiError, today
 def review_row(r, include_private=False):
     d = {'id': r['id'], 'stars': r['stars'], 'crit': json.loads(r['crit']) if r['crit'] else None, 'name': r['name'],
          'text': r['text'], 'photo': r['photo'], 'reply': r['reply'], 'up': r['up'], 'down': r['down'], 't': r['created_at']}
+    media = json.loads(r['media']) if 'media' in r.keys() and r['media'] else {}
+    d.update(images=media.get('images') or ([r['photo']] if r['photo'] else []), videos=media.get('videos') or [])
     if include_private:
         d.update(listing=r['listing_id'], hidden=bool(r['hidden']), userId=r['user_id'])
     return d

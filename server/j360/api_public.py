@@ -9,7 +9,7 @@ import time
 from .cache import bootstrap_payload, bump, home_domain
 from .config import CLASS_KINDS, HERE, PUBLIC
 from .maps import coords_from_text, map_host_ok, resolve_map_link
-from .media import save_image
+from .media import clean_media, save_image
 from .records import classified_out, review_row
 from .security import rate_ok
 from .store import db, get_setting, inc, resolve_lid
@@ -67,6 +67,16 @@ def api_reviews(h, lid):
     h.json({'reviews': [review_row(r) for r in rows], 'mine': bool(mine)})
 
 
+REVIEW_MEDIA = {'images': 5, 'videos': 1}
+
+
+def review_media(b, uid):
+    """Photos and a video attached to a review or a report: only files the person uploaded themselves."""
+    m = clean_media(b, uid)
+    m = {k: (m.get(k) or [])[:n] for k, n in REVIEW_MEDIA.items()}
+    return json.dumps(m) if m['images'] or m['videos'] else None
+
+
 @route('POST', '/reviews', auth='user')
 def api_add_review(h):
     b, me = h.body(), h.me
@@ -86,10 +96,12 @@ def api_add_review(h):
         if c.execute('SELECT 1 FROM reviews WHERE listing_id=? AND user_id=?', (lid, me['id'])).fetchone():
             raise ApiError(409, 'একটি প্রতিষ্ঠানে একবারই রিভিউ দেওয়া যায়')
         crit = {str(k)[:40]: max(1, min(5, int(v))) for k, v in (b.get('crit') or {}).items() if str(v).isdigit()} or None
-        photo = save_image(b['photo'], 2 * 1024 * 1024) if b.get('photo') else None
-        c.execute('INSERT INTO reviews (id, listing_id, stars, crit, name, text, photo, device, ip, created_at, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        photo = save_image(b['photo'], 2 * 1024 * 1024) if b.get('photo') else None      # older app versions send one photo inline
+        media = review_media(b, me['id'])
+        c.execute('INSERT INTO reviews (id, listing_id, stars, crit, name, text, photo, device, ip, created_at, user_id, media) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                   (new_id('r'), lid, stars, json.dumps(crit, ensure_ascii=False) if crit else None, me['name'],
-                   s(b.get('text'), 1500), photo, 'u:%d' % me['id'], hashlib.sha256(h.ip().encode()).hexdigest()[:16], int(time.time()), me['id']))
+                   s(b.get('text'), 1500), photo, 'u:%d' % me['id'], hashlib.sha256(h.ip().encode()).hexdigest()[:16], int(time.time()), me['id'],
+                   media))
         inc(c, 'reviews')
     bump()
     h.json({'ok': True})
@@ -117,9 +129,12 @@ def api_report(h):
     if not reason:
         raise ApiError(400, 'কারণ লিখুন')
     kind = 'review' if b.get('review') else 'classified' if b.get('classified') else 'info'
+    me = h.user()                                        # photos and videos can be added by signed-in people
+    media = review_media(b, me['id']) if me else None
     with db() as c:
-        c.execute('INSERT INTO reports (id, kind, listing_id, review_id, reason, created_at) VALUES (?,?,?,?,?,?)',
-                  (new_id('p'), kind, s(b.get('listing') or b.get('classified'), 40), s(b.get('review'), 40), reason, int(time.time())))
+        c.execute('INSERT INTO reports (id, kind, listing_id, review_id, reason, created_at, media, user_id) VALUES (?,?,?,?,?,?,?,?)',
+                  (new_id('p'), kind, s(b.get('listing') or b.get('classified'), 40), s(b.get('review'), 40), reason, int(time.time()),
+                   media, me['id'] if me else None))
     h.json({'ok': True})
 
 

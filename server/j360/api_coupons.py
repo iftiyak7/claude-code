@@ -75,9 +75,10 @@ def my_coupons(h):
         mine = [{'code': r['code'], 'coupon': r['coupon_id'], 'listing': r['listing_id'], 'listingName': names.get(r['listing_id']), 'title': r['title'],
                  'details': r['details'], 'ends': r['ends'], 'used': bool(r['used_at']), 'usedAt': r['used_at'], 'live': coupon_live(r)}
                 for r in coupon_rows(c, 'cl.user_id=?', (uid,))]
-        own = [r['id'] for r in c.execute('SELECT id FROM listings WHERE owner_id=?', (uid,))]
+        own_rows = c.execute('SELECT id, review FROM listings WHERE owner_id=?', (uid,)).fetchall()
+        own = [r['id'] for r in own_rows]
         biz = [coupon_out(c, cp, names) for cp in c.execute('SELECT * FROM coupons WHERE listing_id IN (%s) ORDER BY created_at DESC' % ','.join('?' * len(own)), own)] if own else []
-    h.json({'mine': mine, 'business': biz, 'listings': [{'id': i, 'name': names.get(i)} for i in own]})
+    h.json({'mine': mine, 'business': biz, 'listings': [{'id': r['id'], 'name': names.get(r['id']), 'approved': r['review'] == 'approved'} for r in own_rows]})
 
 
 @route('POST', '/my/coupons', auth='user')

@@ -24,6 +24,11 @@ export function render() {
   const m = routes.find(([re]) => re.test(path));
   if (m) { name = m[1]; params = path.match(m[0]).slice(1); }
   if (name === 'browse' && params[0]) { if (params[0] === 'emergency') name = 'emergency'; else p.set('cat', params[0]); }
+  if (!S.meReady && ['account', 'post', 'edit', 'pay'].includes(name)) {       // not yet known whether this person is signed in
+    S.waitMe = true;
+    app.innerHTML = '<div class="boot"><div class="spinner"></div></div>';
+    return;
+  }
   if (path !== lastPath && (name === 'post' || name === 'edit')) { MEDIA.images = []; MEDIA.videos = []; pages.edit.filled = null; if (name === 'post') cache.edit = null; }
   const html = ['browse', 'emergency'].includes(name) ? pages[name](p) : pages[name](params, p);
   if (html === '') return;               // page redirected
