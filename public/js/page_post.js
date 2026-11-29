@@ -6,6 +6,7 @@ import { googleBtn } from './page_account.js';
 import { KINDS, OPTS, catName, getItem, isTown, items, showClassifieds, subLabel, subName } from './data.js';
 import { cache } from './page_classifieds.js';
 import { pages } from './pages.js';
+import { norm } from './search.js';
 import { go, render } from './router.js';
 import { APP_UA, LANG, LOGO, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, toLatin, toast, upload } from './util.js';
 
@@ -115,21 +116,25 @@ export function init() {
   /* ---------------- add / post ---------------- */
   pages.add = () => {
     // One grid of cards for everything that can be added: the categories, then ads (and, on the website, promotion).
-    // Add tiles look different from the category cards on Explore: a dashed outline, a round icon with a small +, text in the middle.
-    const card = (href, c, ic, title, sub, paid) => `<a href="${href}" style="--c:${esc(c)}"><span class="ai">${icon(ic, 24)}<em>${icon('plus', 12)}</em></span>
-        <b>${esc(title)}</b><small>${esc(sub)}</small><i class="tag ${paid ? 'ad' : 'ok'}">${T(paid ? 'পেইড' : 'ফ্রি')}</i></a>`;
+    // One searchable list of everything that can be added (a settings-style list, unlike Explore's grid of category cards):
+    // a solid round icon, the name and what it covers in full, and whether it is free.
+    const row = (href, c, ic, title, sub, paid, keys = '') => `<a href="${href}" style="--c:${esc(c)}" data-k="${esc(norm(title + ' ' + sub + ' ' + keys))}">
+        <span class="ai">${icon(ic, 21)}</span><span class="at"><b>${esc(title)}</b><small>${esc(sub)}</small></span>
+        <i class="tag ${paid ? 'ad' : 'ok'}">${T(paid ? 'পেইড' : 'ফ্রি')}</i>${icon('chevR', 18)}</a>`;
     const ads = [['job', 'briefcase', '#f2711c', 'চাকরির বিজ্ঞাপন', 'আপনার প্রতিষ্ঠানে লোক নিন'],
       ['rent', 'home', '#4f6bed', 'বাসা / ফ্ল্যাট ভাড়া', 'টু-লেট বিজ্ঞাপন দিন'],
       ['mess', 'bed', '#0f9fa8', 'মেস / সিট ভাড়া', 'খালি সিটের খবর দিন'],
       ['tuition', 'cap', '#7c5cff', 'টিউশন', 'গৃহশিক্ষক খুঁজুন বা টিউশনি দিন']].filter(() => S.D.site?.classifieds !== 'hide');
     return `${topbar(T('কী যোগ করতে চান?'))}
       ${S.ME ? '' : `<div class="note">${icon('user', 18)}<span>${T('যোগ করতে অ্যাকাউন্ট লাগবে।')} <a href="#/login?next=/add" style="font-weight:700;color:var(--brand)">${T('লগইন / অ্যাকাউন্ট খুলুন')}</a></span></div>`}
-      <h4 class="addhead">${T('কোন ক্যাটাগরিতে যোগ করবেন?')}</h4>
-      <div class="addcats">${S.D.categories.map(c => card(`#/post/listing?mode=free&cat=${esc(c.id)}`, c.color, c.icon, catName(c),
-        Object.keys(c.subs || {}).slice(0, 3).map(k => subName(c, k)).join(', '))).join('')}
-        ${ads.map(([to, ic, c, t, d]) => card('#/post/' + to, c, ic, T(t), T(d))).join('')}
-        ${NO_PAY ? '' : card('#/post/listing?mode=paid', '#f59e0b', 'sparkle', T('ব্যবসার প্রচার'), T('হোমপেজে "জনপ্রিয়" অংশে দেখান'), true)}</div>
-      <p class="muted" style="font-size:12.5px;margin:12px 2px 0">${T('সব কিছু অ্যাডমিন যাচাইয়ের পর প্রকাশ হয়।')}</p>`;
+      <p class="addlead">${T('সবকিছু যোগ করা ফ্রি। অ্যাডমিন যাচাই করে প্রকাশ করেন।')}</p>
+      <label class="search addq">${icon('search', 18)}<input type="search" data-addq placeholder="${T('খুঁজুন: দোকান, মসজিদ, বাসা ভাড়া…')}" aria-label="${T('কী যোগ করবেন খুঁজুন')}" autocomplete="off" enterkeyhint="search"></label>
+      <nav class="addlist" aria-label="${T('কী যোগ করতে চান?')}">${S.D.categories.map(c => row(`#/post/listing?mode=free&cat=${esc(c.id)}`, c.color, c.icon, catName(c),
+        Object.keys(c.subs || {}).slice(0, 4).map(k => subName(c, k)).join(', '), false,
+        Object.keys(c.subs || {}).map(k => subName(c, k) + ' ' + (c.subs[k] || '') + ' ' + (c.subsEn?.[k] || '')).join(' ') + ' ' + c.bn + ' ' + c.en)).join('')}
+        ${ads.map(([to, ic, c, t, d]) => row('#/post/' + to, c, ic, T(t), T(d))).join('')}
+        ${NO_PAY ? '' : row('#/post/listing?mode=paid', '#f59e0b', 'sparkle', T('ব্যবসার প্রচার'), T('হোমপেজে "জনপ্রিয়" অংশে দেখান'), true)}</nav>
+      <p class="addnone muted" hidden>${T('মিলছে না? নিকটতম ক্যাটাগরি বেছে নিন — অ্যাডমিন ঠিক জায়গায় সরিয়ে দেবেন।')}</p>`;
   };
   pages.edit = ([type, id]) => {
     if (!S.ME) { go('#/login?next=' + encodeURIComponent('/edit/' + type + '/' + id)); return ''; }

@@ -7,6 +7,7 @@ import { cache } from './page_classifieds.js';
 import { MEDIA, contactRow, drawMedia, mediaBody, nameExample, readCrows, setLoc } from './page_post.js';
 import { loadReviews, pages } from './pages.js';
 import { doLocate, go, render } from './router.js';
+import { norm } from './search.js';
 import { areaSheet, closeSheet, filterSheet, noticesSheet, reportSheet, requireLogin, reviewSheet } from './sheets.js';
 import { LANG, NO_PAY, T, api, applyTheme, beacon, ls, toLatin, toast, track } from './util.js';
 
@@ -94,6 +95,14 @@ export function init() {
       if (!confirm(T('মুছে ফেলবেন?'))) return;
       try { await api(ds.delad ? '/my/classifieds/' + ds.delad : '/my/listings/' + ds.dellisting, undefined, 'DELETE'); pages.account.stale = true; toast(T('মুছে ফেলা হয়েছে')); render(); } catch (er) { toast(er.message); }
     }
+  });
+  // the add page's filter: shows only the rows whose name or examples match
+  document.addEventListener('input', e => {
+    if (!e.target.matches('[data-addq]')) return;
+    const q = norm(e.target.value);
+    let shown = 0;
+    document.querySelectorAll('.addlist a').forEach(a => { a.hidden = !!q && !a.dataset.k.includes(q); shown += !a.hidden; });
+    document.querySelector('.addnone').hidden = shown > 0;
   });
   document.addEventListener('change', async e => {
     const el = e.target;
