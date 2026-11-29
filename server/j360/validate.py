@@ -59,7 +59,8 @@ def clean_listing(d, admin):
             out[k] = bool(d.get(k)) or None
     else:
         out['status'] = 'pending'
-    out['halal'] = bool(d.get('halal')) or None       # an owner's claim; the admin checks it before approving
+    # an owner's claim, checked by the admin before approving; only food places can claim it (the admin may set it anywhere)
+    out['halal'] = bool(d.get('halal')) and (admin or out.get('cat') == 'restaurant') or None
     return {k: v for k, v in out.items() if v is not None}
 
 

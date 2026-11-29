@@ -6,7 +6,7 @@ import { KINDS, PRICE_UNIT, STATUS, autoLocate, fullAddress, showClassifieds, ca
 import { render } from './router.js';
 import { search } from './search.js';
 import { ctxbar } from './sheets.js';
-import { LANG, LOGO, T, api, areaName, esc, fmtDate, loc, ls, money, num, track } from './util.js';
+import { LANG, LOGO, T, api, areaName, esc, fmtDate, loc, ls, money, num, phoneNo, telLink, track } from './util.js';
 
 /* ---------------- pages ---------------- */
 export const pages = {};
@@ -86,7 +86,7 @@ export function init() {
 
     <section class="emg">
       <div class="emg-top"><span class="ib">${icon('siren', 22)}</span><div><b>${T('জরুরি সহায়তা')}</b><small>${esc(loc(site, 'hotlineNote'))}</small></div>
-        <a class="callpill" href="tel:${esc(site.hotline || '999')}">${icon('phone', 18)}${num(site.hotline || '999')}</a></div>
+        <a class="callpill" href="tel:${esc(site.hotline || '999')}">${icon('phone', 18)}<span class="tel">${esc(phoneNo(site.hotline || '999'))}</span></a></div>
       <div class="emg-grid">${quick.map(([s, i, t]) => `<a href="${s === 'hospital' ? '#/c/hospital?sub=govt' : '#/emergency' + (s ? '?sub=' + s : '')}"><span>${icon(i, 22)}</span>${T(t)}</a>`).join('')}</div>
     </section>
 
@@ -132,7 +132,7 @@ export function init() {
     if (sub === 'blood') list = items().filter(i => i.sub === 'bloodbank' || (i.cat === 'emergency' && i.sub === 'blood'));
     list.sort((a, b) => (!!b.pin - !!a.pin) || (!!b.phone - !!a.phone));
     return `<div class="redhead"><div class="bar"><button class="roundbtn" data-back aria-label="${T('ফিরে যান')}">${icon('back', 20)}</button><h1>${T('জরুরি সেবা')}</h1><span class="spacer" style="width:44px"></span></div>
-      <a class="call" href="tel:${esc(site.hotline || '999')}"><span class="ib">${icon('phone', 24)}</span><div><b>${T('{n} এ কল করুন', { n: num(site.hotline || '999') })}</b><small>${esc(loc(site, 'hotlineNote'))}</small></div></a></div>
+      <a class="call" href="tel:${esc(site.hotline || '999')}"><span class="ib">${icon('phone', 24)}</span><div><b>${T('{n} এ কল করুন', { n: phoneNo(site.hotline || '999') })}</b><small>${esc(loc(site, 'hotlineNote'))}</small></div></a></div>
     <div class="pills" style="margin-top:18px">${[['', 'সব', 'grid'], ...Object.keys(c.subs || {}).map(k => [k, null, c.subIcons?.[k]])].map(([k, v, ic]) =>
       `<a class="pill sm ${k === sub ? 'on' : ''}" href="#/emergency${k ? '?sub=' + k : ''}">${ic ? icon(ic, 15) : ''}${esc(v ? T(v) : subName(c, k))}</a>`).join('')}</div>
     ${loc(site, 'snakeTip') && (!sub || sub === 'hotline') ? `<div class="note warn">${icon('alert', 16)}<span><b>${T('সাপে কামড়ালে:')}</b> ${esc(loc(site, 'snakeTip'))} <a href="#/search?q=snake" style="color:var(--brand);font-weight:600">${T('হাসপাতাল দেখুন')}</a></span></div>` : ''}
@@ -219,7 +219,7 @@ export function init() {
     const infoRows = [
       (it.address || it.area) && ['pin', T('ঠিকানা'), esc(fullAddress(it)) + (d != null ? ` <span class="muted">· ${kmText(d)} ${esc(fromWhere())}</span>` : '')],
       ['clock', T('সময়সূচি'), hoursText(it)],
-      it.phone && ['phone', T('ফোন'), `<a href="tel:${esc(it.phone)}" data-call-track="${esc(id)}">${num(it.phone)}</a>${it.phone2 ? ` · <a href="tel:${esc(it.phone2)}">${num(it.phone2)}</a>` : ''}`],
+      it.phone && ['phone', T('ফোন'), `${telLink(it.phone, ` data-call-track="${esc(id)}"`)}${it.phone2 ? `<br>${telLink(it.phone2)}` : ''}`],
       it.web && ['globe', T('ওয়েবসাইট'), `<a href="${esc(it.web)}" target="_blank" rel="noopener nofollow">${esc(it.web.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>`],
       it.facebook && ['facebook', T('ফেসবুক'), `<a href="${esc(it.facebook)}" target="_blank" rel="noopener nofollow">${T('পেজ দেখুন')}</a>`],
       ['shield', T('তথ্যের অবস্থা'), `${T(STATUS[it.status]?.[0] || '')}${it.verifiedAt ? ` · ${T('সর্বশেষ যাচাই')} ${esc(fmtDate(it.verifiedAt))}` : ''}`]

@@ -5,7 +5,7 @@ import { KINDS, dirUrl, fromWhere, fullAddress, inArea, km, kmText, optLabel } f
 import { disclaimer, pages, videoBlock } from './pages.js';
 import { render } from './router.js';
 import { ctxbar } from './sheets.js';
-import { T, api, areaName, esc, fmtDate, ls, money, num, toast } from './util.js';
+import { T, api, areaName, esc, fmtDate, ls, money, num, telLink, toast } from './util.js';
 
 /* ---------------- classifieds ---------------- */
 export const cache = { ads: {} };
@@ -64,7 +64,7 @@ export function init() {
         ${videoBlock(a.videos)}
         <div class="info" style="margin-top:12px">${facts.map(([ic, l, v]) => `<div class="li"><span class="ib">${icon(ic, 18)}</span><div><small>${T(l)}</small>${esc(v)}</div></div>`).join('')}
           ${a.address || a.area ? `<div class="li"><span class="ib">${icon('pin', 18)}</span><div><small>${T('ঠিকানা')}</small>${esc(fullAddress(a))}</div></div>` : ''}
-          <div class="li"><span class="ib">${icon('user', 18)}</span><div><small>${T('যোগাযোগ')}</small>${esc(a.contactName || '')} <a href="tel:${esc(a.phone)}">${num(a.phone)}</a></div></div></div>
+          <div class="li"><span class="ib">${icon('user', 18)}</span><div><small>${T('যোগাযোগ')}</small>${esc(a.contactName || '')} ${telLink(a.phone)}</div></div></div>
         ${disclaimer('classified')}
         <button class="reportlink" data-reportad="${esc(id)}">${icon('flag', 14)}${T('ভুয়া বা আপত্তিকর বিজ্ঞাপন? রিপোর্ট করুন')}</button>
         <div style="height:24px"></div></div></div>

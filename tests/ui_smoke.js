@@ -75,6 +75,10 @@ const ADMIN = ['dashboard', 'listings', 'listings/h-general', 'listings/new', 's
   await ap.fill('[data-areaq]', 'ঘোপ'); await ap.locator('[data-pick]:not([hidden])').first().click(); await ap.waitForTimeout(200);
   if (await ap.inputValue('input[name=area]') !== 'ঘোপ') errors.push('add form: area not picked from the sheet');
   if (!(await ap.locator('input[name=agree][required]').count())) errors.push('add form: no terms tick');
+  // "halal" is only offered for food places
+  if (await ap.locator('[data-halalrow]').isVisible()) errors.push('add form: halal shown for a mosque');
+  await ap.selectOption('select[name=catsub]', 'restaurant|sweets');
+  if (!(await ap.locator('[data-halalrow]').isVisible())) errors.push('add form: halal not shown for a sweet shop');
 
   // admin
   const a = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();

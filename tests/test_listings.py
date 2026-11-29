@@ -31,7 +31,9 @@ class ListingTest(ServerTest):
         doc = self.ok(u.get('/my/listings/' + lid))
         self.assertEqual(doc['nameEn'], 'Rahman Kacchi')
         self.assertEqual(doc['features'], ['পার্কিং', 'ওয়াইফাই'])
-        self.assertTrue(doc['halal'])
+        self.assertNotIn('halal', doc)          # a park can't claim halal; only food places can
+        r = self.ok(u.post('/my/listings', {'name': 'রহমান হোটেল', 'cat': 'restaurant', 'sub': 'restaurant', 'area': 'হাইকোর্ট মোড়', 'halal': True}))
+        self.assertTrue(self.ok(u.get('/my/listings/' + r['id']))['halal'])
         for flag in ('blueTick', 'sponsored', 'featured'):
             self.assertNotIn(flag, doc)
         self.assertEqual(doc['status'], 'pending')

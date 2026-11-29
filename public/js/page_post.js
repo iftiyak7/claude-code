@@ -9,7 +9,7 @@ import { pages } from './pages.js';
 import { norm, subWords } from './search.js';
 import { toEnglishName } from './translit.js';
 import { go, render } from './router.js';
-import { APP_UA, LANG, LOGO, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, toLatin, toast, upload } from './util.js';
+import { APP_UA, LANG, LOGO, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, phoneNo, toLatin, toast, upload } from './util.js';
 
 const planName = pl => LANG() === 'en' ? pl.en || pl.bn : pl.bn;
 const planCards = sel => `<div class="plans">${(S.D.plans || []).map(pl => `<label class="plan ${sel === pl.id ? 'on' : ''}"><input type="radio" name="plan" value="${esc(pl.id)}" ${sel === pl.id ? 'checked' : ''}>
@@ -108,6 +108,8 @@ export function keywordsFor(value) {
   return [...new Set(words)].slice(0, 10).join(', ');
 }
 export { toEnglishName };
+// "Halal" only means something for places that serve food
+export const isFood = value => String(value || '').split('|')[0] === 'restaurant';
 export function fillForm(f, d) {
   const v = { ...d, features: (d.features || []).join(', '), tags: (d.tags || []).join(', '), open: /^\d/.test(d.hours || '') ? d.hours.split('-')[0] : '', close: /^\d/.test(d.hours || '') ? d.hours.split('-')[1] : '' };
   [...f.elements].forEach(el => { if (el.name && !['checkbox', 'radio', 'file'].includes(el.type) && v[el.name] != null) el.value = String(v[el.name]); });
@@ -193,7 +195,7 @@ export function init() {
         <label class="field"><span>${T('ছোট নোট')}</span><input name="note" maxlength="400" placeholder="${T('যেমন: শুক্রবার জুমার পর খোলে')}"><em>${T('তালিকায় নামের নিচে দেখায়')}</em></label>
         <div class="two"><label class="field"><span>${T('সুবিধা')}</span><input name="features" maxlength="400" placeholder="${T('পার্কিং, হোম ডেলিভারি')}"><em>${T('কমা দিয়ে আলাদা করুন')}</em></label>
           <label class="field"><span>${T('সার্চ কীওয়ার্ড')}</span><input name="tags" maxlength="400" value="${esc(edit ? '' : keywordsFor(exVal))}" placeholder="kacchi, তেহারি, biryani"><em>${T('ধরন অনুযায়ী নিজে বসে — দরকার হলে বদলান')}</em></label></div>
-        <label class="switch"><span>${icon('halal', 16)} ${T('হালাল খাবার')}<small>${T('রেস্টুরেন্ট বা খাবারের দোকান হলে')}</small></span><input type="checkbox" name="halal"></label>
+        <label class="switch" data-halalrow${isFood(edit ? edit.cat : exVal) ? '' : ' hidden'}><span>${icon('halal', 16)} ${T('হালাল খাবার')}<small>${T('রেস্টুরেন্ট বা খাবারের দোকান হলে')}</small></span><input type="checkbox" name="halal"></label>
 
         <h3 class="fsec">${T('যোগাযোগ ও অবস্থান')}</h3>
         <label class="field"><span>${T('বিকল্প ফোন')}</span><input name="phone2" inputmode="tel" placeholder="01XXXXXXXXX"></label>
@@ -324,7 +326,7 @@ export function init() {
     <div class="panel">
       ${android ? `<a class="li" href="/download/jashore360.apk"><span class="ib">${icon('download', 18)}</span><div>${T('অ্যান্ড্রয়েড অ্যাপ ডাউনলোড')}<small>v${esc(S.D.app.versionName)}</small></div>${icon('chevR', 18)}</a>` : ''}
       <a class="li" href="#/add"><span class="ib">${icon('store', 18)}</span><div>${T(NO_PAY ? 'তথ্য বা বিজ্ঞাপন যোগ করুন' : 'ব্যবসা যুক্ত করুন')}<small>${T(NO_PAY ? 'ফ্রি তথ্য, বাসা ভাড়া, মেস, চাকরি ও টিউশন' : 'অ্যাকাউন্ট খুলে প্যাকেজ বেছে নিন')}</small></div>${icon('chevR', 18)}</a>
-      ${site.contactPhone ? `<a class="li" href="tel:${esc(site.contactPhone)}"><span class="ib">${icon('phone', 18)}</span><div>${T('যোগাযোগ')}<small>${num(site.contactPhone)}</small></div>${icon('chevR', 18)}</a>` : ''}
+      ${site.contactPhone ? `<a class="li" href="tel:${esc(site.contactPhone)}"><span class="ib">${icon('phone', 18)}</span><div>${T('যোগাযোগ')}<small class="tel">${esc(phoneNo(site.contactPhone))}</small></div>${icon('chevR', 18)}</a>` : ''}
       ${site.facebook ? `<a class="li" href="${esc(site.facebook)}" target="_blank" rel="noopener"><span class="ib">${icon('facebook', 18)}</span><div>${T('ফেসবুক পেজ')}</div>${icon('external', 16)}</a>` : ''}
       <button class="li" data-notices><span class="ib">${icon('bell', 18)}</span><div>${T('ঘোষণা ও আপডেট')}</div>${icon('chevR', 18)}</button>
       ${S.ME ? `<a class="li" href="#/account?tab=coupons"><span class="ib">${icon('tag', 18)}</span><div>${T('আমার কুপন')}${S.ME.coupons ? `<small>${T('{n}টি ব্যবহার করা বাকি', { n: num(S.ME.coupons) })}</small>` : ''}</div>${icon('chevR', 18)}</a>` : ''}

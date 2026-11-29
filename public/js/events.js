@@ -4,7 +4,7 @@ import { hardRefresh } from './boot.js';
 import { loadCoupons, saved } from './components.js';
 import { getItem, locate, nameOf, origin } from './data.js';
 import { cache } from './page_classifieds.js';
-import { MEDIA, contactRow, drawMedia, keywordsFor, mediaBody, nameExample, readCrows, setLoc, toEnglishName } from './page_post.js';
+import { MEDIA, contactRow, drawMedia, isFood, keywordsFor, mediaBody, nameExample, readCrows, setLoc, toEnglishName } from './page_post.js';
 import { loadReviews, pages } from './pages.js';
 import { doLocate, go, render } from './router.js';
 import { norm } from './search.js';
@@ -114,7 +114,7 @@ export function init() {
   });
   document.addEventListener('change', async e => {
     const el = e.target;
-    if (el.name === 'catsub' && el.form) { const [bn, en] = nameExample(el.value); el.form.name.placeholder = bn; el.form.nameEn.placeholder = en;
+    if (el.name === 'catsub' && el.form) { const hr = el.form.querySelector('[data-halalrow]'); if (hr) { hr.hidden = !isFood(el.value); if (hr.hidden) el.form.halal.checked = false; } const [bn, en] = nameExample(el.value); el.form.name.placeholder = bn; el.form.nameEn.placeholder = en;
       if (el.form.tags && !el.form.tags.dataset.own) el.form.tags.value = keywordsFor(el.value); }
     if (el.matches('[data-sort]')) {
       const [h, q = ''] = location.hash.split('?'), p = new URLSearchParams(q);

@@ -1,7 +1,7 @@
 /* Building blocks of pages: cards, rows, tags, coupons tickets. */
 import { S } from './state.js';
 import { KINDS, STATUS, catOf, dirUrl, isOpen, km, kmText, nameOf, optLabel, subIcon, subLabel } from './data.js';
-import { T, api, app, areaName, esc, fmtDate, ls, money, num } from './util.js';
+import { T, api, app, areaName, esc, fmtDate, ls, money, num, phoneNo } from './util.js';
 
 /* ---------------- components ---------------- */
 export const media = (it, cls = '', color, ic) => {
@@ -63,10 +63,9 @@ export function nearList(list) {
     ${!list.length ? empty(T('কিছু পাওয়া যায়নি'), T('অন্য শব্দে খুঁজুন বা ফিল্টার বদলান।')) : ''}`;
 }
 // Several role-labelled numbers (OC, duty officer, emergency desk …), each with its own call button.
-const fmtPhone = p => /^01\d{9}$/.test(p) ? p.slice(0, 5) + '-' + p.slice(5) : p;
 export const contactLines = (it, cls = '') => (it.contacts || []).map(c => `<a class="cline ${cls}" href="tel:${esc(c.phone)}" data-call-track="${esc(it.id)}">
     <span class="ct"><b>${esc(c.role ? T(c.role) : T('ফোন'))}</b>${c.name ? `<small>${esc(c.name)}</small>` : ''}</span>
-    <em>${num(esc(fmtPhone(c.phone)))}</em><i>${icon('phone', 17)}</i></a>`).join('');
+    <em class="tel">${esc(phoneNo(c.phone))}</em><i>${icon('phone', 17)}</i></a>`).join('');
 export function ecard(it) {
   return `<div class="ecard"><a class="ehead" href="#/p/${esc(it.id)}">${media(it)}<div class="body"><b>${nameT(it)}</b>
     <div class="sub">${esc(subLabel(it))}${it.area ? ' · ' + esc(areaName(it.area)) : ''}${km(it) != null ? ' · ' + kmText(km(it)) : ''}</div></div>${icon('chevR', 18)}</a>

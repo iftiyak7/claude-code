@@ -285,6 +285,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
 .switch input { appearance: none; width: 46px; height: 28px; border-radius: 14px; background: var(--line); position: relative; transition: .2s; flex: none; margin: 0; }
 .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
 .switch input:checked { background: var(--brand); } .switch input:checked::after { left: 21px; }
+.switch[hidden] { display: none; }
 .photos { display: flex; gap: 10px; flex-wrap: wrap; }
 .photos .ph { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; position: relative; }
 .photos .ph img { width: 100%; height: 100%; object-fit: cover; }
@@ -647,3 +648,6 @@ html, body { overscroll-behavior-y: contain; }
 .areapick svg { flex: none; color: var(--muted); }
 .areapick:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .areapick.bad { border-color: var(--danger); }
+
+/* Phone numbers: English digits in the Latin face, evenly spaced, so they read and copy cleanly */
+.tel { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums lining-nums; letter-spacing: .02em; white-space: nowrap; font-weight: 700; }

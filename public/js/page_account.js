@@ -5,7 +5,7 @@ import { KINDS, subLabel } from './data.js';
 import { cache } from './page_classifieds.js';
 import { pages } from './pages.js';
 import { go, render } from './router.js';
-import { APP_UA, LOGO, NO_PAY, T, api, esc, fmtDate, ls, num, toast } from './util.js';
+import { APP_UA, LOGO, NO_PAY, T, api, esc, fmtDate, ls, num, phoneNo, telLink, toast } from './util.js';
 
 // Google sign-in: on the website it runs in the same tab; the Android app (from version 3) opens it in the phone's browser.
 const GOOGLE_G = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
@@ -32,7 +32,7 @@ function couponsTab() {
       <form class="form verify" data-cpcheck><div class="locpick"><input name="code" placeholder="J360-XXXXXX" autocapitalize="characters" autocomplete="off" required>
         <button class="btn sm" type="submit">${T('যাচাই')}</button></div></form>
       ${cp ? `<div class="cpresult ${cp.state}"><b>${T({ ok: 'বৈধ কুপন ✓', used: 'আগেই ব্যবহৃত', expired: 'মেয়াদ শেষ' }[cp.state])}</b>
-        <div>${esc(cp.title)} · ${esc(cp.code)}</div><small>${T('গ্রাহক')}: ${esc(cp.customer)} (${esc(num(cp.phone))})</small>
+        <div>${esc(cp.title)} · ${esc(cp.code)}</div><small>${T('গ্রাহক')}: ${esc(cp.customer)} (<span class="tel">${esc(phoneNo(cp.phone))}</span>)</small>
         ${cp.state === 'ok' ? `<button class="btn block" data-cpredeem="${esc(cp.code)}" style="margin-top:10px">${icon('check', 16)}${T('ব্যবহৃত হিসেবে চিহ্নিত করুন')}</button>` : ''}</div>` : ''}
       <h4 style="margin:26px 0 10px">${T('আমার ব্যবসার অফার')}</h4>
       ${c.business.map(b => { const [t, k] = CPST[b.status] || CPST.pending;
@@ -80,7 +80,7 @@ export function init() {
           ${mode === 'register' ? `<em class="muted" style="font-size:12px;font-style:normal">${T('কমপক্ষে ৮ অক্ষর')}</em>` : ''}</label>
         ${mode === 'register' ? `<label class="check"><input type="checkbox" name="terms" required><span>${T('আমি Jashore360-এর {t} পড়েছি ও সম্মত', { t: `<a href="#/terms" style="color:var(--brand);font-weight:700">${T('শর্তাবলি')}</a>` })}</span></label>` : ''}
         <button class="btn block" type="submit">${T(mode === 'login' ? 'লগইন' : 'অ্যাকাউন্ট খুলুন')}</button>
-        ${mode === 'login' ? `<p class="muted" style="font-size:13px;text-align:center;margin:0">${T('পাসওয়ার্ড ভুলে গেলে আমাদের সাথে যোগাযোগ করুন')}${S.D.site?.contactPhone ? ` — <a href="tel:${esc(S.D.site.contactPhone)}">${num(S.D.site.contactPhone)}</a>` : ''}</p>` : ''}
+        ${mode === 'login' ? `<p class="muted" style="font-size:13px;text-align:center;margin:0">${T('পাসওয়ার্ড ভুলে গেলে আমাদের সাথে যোগাযোগ করুন')}${S.D.site?.contactPhone ? ` — ${telLink(S.D.site.contactPhone)}` : ''}</p>` : ''}
       </form>`;
   };
   pages.account = (_, p) => {
@@ -112,7 +112,7 @@ export function init() {
     if (tab === 'coupons') body = couponsTab();
     if (my && tab === 'settings') body = `<form class="form" data-profile>
       <label class="field"><span>${T('আপনার নাম')}</span><input name="name" value="${esc(S.ME.name)}" required maxlength="60"></label>
-      <label class="field"><span>${T('মোবাইল নম্বর')}</span>${S.ME.phone ? `<input value="${esc(num(S.ME.phone))}" disabled>`
+      <label class="field"><span>${T('মোবাইল নম্বর')}</span>${S.ME.phone ? `<input value="${esc(phoneNo(S.ME.phone))}" disabled>`
         : `<input name="phone" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel"><em>${T('নম্বর দিলে ব্যবসা ও বিজ্ঞাপনে যোগাযোগ সহজ হয়, আর নম্বর দিয়েও লগইন করতে পারবেন')}</em>`}</label>
       <div class="field"><span>Google</span>${S.ME.google ? `<div class="gline">${GOOGLE_G}<span>${esc(S.ME.email || T('যুক্ত আছে'))}</span></div>`
         : APP_UA ? `<em>${T('Google যুক্ত করতে ওয়েবসাইট থেকে লগইন করুন')}</em>` : googleBtn('Google অ্যাকাউন্ট যুক্ত করুন', 'link') || `<em>${T('বন্ধ আছে')}</em>`}</div>
@@ -128,7 +128,7 @@ export function init() {
           <label class="field"><span>${T('নিশ্চিত করতে লিখুন: মুছুন')}</span><input name="confirm" required autocomplete="off"></label>
           <button class="btn block danger" type="submit">${T('স্থায়ীভাবে মুছে ফেলুন')}</button></form></details>`;
     return `${topbar(T('আমার অ্যাকাউন্ট'))}
-      <div class="profilehead"><span class="avatar">${esc(S.ME.name[0])}</span><div><b>${esc(S.ME.name)}</b><span class="muted" style="font-size:13px">${esc(S.ME.phone ? num(S.ME.phone) : S.ME.email || '')}</span></div></div>
+      <div class="profilehead"><span class="avatar">${esc(S.ME.name[0])}</span><div><b>${esc(S.ME.name)}</b><span class="muted" style="font-size:13px">${S.ME.phone ? `<span class="tel">${esc(phoneNo(S.ME.phone))}</span>` : esc(S.ME.email || '')}</span></div></div>
       ${my ? `<div class="stat3"><div><b>${num(my.listings.length)}</b><small>${T('ব্যবসা')}</small></div><div><b>${num(my.classifieds.length)}</b><small>${T('বিজ্ঞাপন')}</small></div><div><b>${num(my.reviews)}</b><small>${T('রিভিউ')}</small></div></div>` : ''}
       <div class="seg" style="margin:18px 0">${[['biz', 'ব্যবসা'], ['ads', 'বিজ্ঞাপন'], ['coupons', 'কুপন'], ['settings', 'সেটিংস']].map(([k, v]) =>
         `<a class="${tab === k ? 'on' : ''}" href="#/account?tab=${k}" style="flex:1;text-align:center">${T(v)}</a>`).join('')}</div>${body}

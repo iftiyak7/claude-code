@@ -14,6 +14,14 @@ export const ls = {
 export const LANG = () => ls.get('lang', 'bn');
 export const T = (s, v) => { let r = LANG() === 'en' ? (window.I18N_EN?.[s] ?? s) : s; return v ? r.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') : r; };
 export const num = n => LANG() === 'bn' ? String(n).replace(/\d/g, d => BN[d]) : String(n);
+// Phone numbers stay in English digits, grouped the way people read them out (01712-345678, +880 1712-345678):
+// Bangla digits in a number are hard to read and to copy into the dialer.
+export const phoneNo = p => {
+  const d = String(p || '').replace(/[০-৯]/g, c => BN.indexOf(c)).replace(/[^\d+]/g, '');
+  const m = d.match(/^(\+?880)?(01\d{3}|1\d{3})(\d{6})$/);
+  return m ? (m[1] ? `+880 ${m[2].replace(/^0/, '')}-${m[3]}` : `${m[2]}-${m[3]}`) : d || String(p || '');
+};
+export const telLink = (p, attrs = '') => `<a class="tel" href="tel:${esc(p)}"${attrs}>${esc(phoneNo(p))}</a>`;
 export const money = n => '৳' + num(Number(n).toLocaleString('en-IN'));
 export const loc = (o, f) => (LANG() === 'en' && o?.[f + 'En']) || o?.[f] || '';
 export const areaName = a => (LANG() === 'en' && window.AREA_EN?.[a]) || a || '';
