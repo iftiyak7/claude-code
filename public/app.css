@@ -639,3 +639,11 @@ html, body { overscroll-behavior-y: contain; }
 .rvmedia a, .rvmedia video { flex: none; width: 120px; height: 120px; border-radius: 14px; overflow: hidden; background: #000; }
 .rvmedia img { width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0; max-height: none; }
 .rvmedia video { object-fit: cover; }
+
+/* the area button in add forms (opens a sheet with search) */
+.areapick { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px 0 16px;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; text-align: left; }
+.areapick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.areapick svg { flex: none; color: var(--muted); }
+.areapick:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.areapick.bad { border-color: var(--danger); }

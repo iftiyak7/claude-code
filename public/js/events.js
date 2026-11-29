@@ -4,12 +4,12 @@ import { hardRefresh } from './boot.js';
 import { loadCoupons, saved } from './components.js';
 import { getItem, locate, nameOf, origin } from './data.js';
 import { cache } from './page_classifieds.js';
-import { MEDIA, contactRow, drawMedia, mediaBody, nameExample, readCrows, setLoc } from './page_post.js';
+import { MEDIA, contactRow, drawMedia, keywordsFor, mediaBody, nameExample, readCrows, setLoc, toEnglishName } from './page_post.js';
 import { loadReviews, pages } from './pages.js';
 import { doLocate, go, render } from './router.js';
 import { norm } from './search.js';
-import { areaSheet, closeSheet, filterSheet, noticesSheet, reportSheet, requireLogin, reviewSheet } from './sheets.js';
-import { LANG, NO_PAY, T, api, applyTheme, beacon, ls, toLatin, toast, track } from './util.js';
+import { areaPickSheet, areaSheet, closeSheet, filterSheet, noticesSheet, reportSheet, requireLogin, reviewSheet } from './sheets.js';
+import { LANG, NO_PAY, T, api, applyTheme, areaName, beacon, ls, toLatin, toast, track } from './util.js';
 
 // Runs once at start-up, in the original order (main.js calls it after every module has loaded).
 export function init() {
@@ -51,6 +51,10 @@ export function init() {
     if ('areasheet' in ds) return areaSheet();
     if ('clrarea' in ds) { ls.set('area', ''); S.originCache = null; cache.ads = {}; return render(); }
     if ('locate' in ds) return doLocate();
+    if ('areapick' in ds) {             // the area of a new entry, from a sheet with a search box
+      const f = el.closest('form');
+      return areaPickSheet(f.area.value, a => { f.area.value = a; el.querySelector('span').textContent = areaName(a); el.classList.remove('bad'); });
+    }
     if ('forgetloc' in ds) { S.here = null; ls.set('loc', null); return render(); }
     if ('pop' in ds) { pages.home.pop = ds.pop; return render(); }
     if (ds.themeSet) { ls.set('theme', ds.themeSet); applyTheme(); return render(); }
@@ -98,6 +102,10 @@ export function init() {
   });
   // the add page's filter: shows only the rows whose name or examples match
   document.addEventListener('input', e => {
+    const el = e.target;
+    // the English name follows the Bangla one until the person writes their own; the same for the search keywords
+    if (el.name === 'name' && el.form?.nameEn && !el.form.nameEn.dataset.own) el.form.nameEn.value = toEnglishName(el.value);
+    if ((el.name === 'nameEn' || el.name === 'tags') && el.form) el.dataset.own = el.value.trim() ? '1' : '';
     if (!e.target.matches('[data-addq]')) return;
     const q = norm(e.target.value);
     let shown = 0;
@@ -106,7 +114,8 @@ export function init() {
   });
   document.addEventListener('change', async e => {
     const el = e.target;
-    if (el.name === 'catsub' && el.form) { const [bn, en] = nameExample(el.value); el.form.name.placeholder = bn; el.form.nameEn.placeholder = en; }
+    if (el.name === 'catsub' && el.form) { const [bn, en] = nameExample(el.value); el.form.name.placeholder = bn; el.form.nameEn.placeholder = en;
+      if (el.form.tags && !el.form.tags.dataset.own) el.form.tags.value = keywordsFor(el.value); }
     if (el.matches('[data-sort]')) {
       const [h, q = ''] = location.hash.split('?'), p = new URLSearchParams(q);
       el.value ? p.set('sort', el.value) : p.delete('sort');
@@ -173,6 +182,10 @@ export function init() {
         const v = Object.fromEntries(new FormData(f));
         if (v.phone) v.phone = toLatin(v.phone);
         await api('/my/profile', v, 'PUT'); S.ME = await api('/auth/me'); toast(T('সংরক্ষণ হয়েছে')); return render();
+      }
+      if (f.dataset.addlisting && !f.area.value) {
+        f.querySelector('[data-areapick]').classList.add('bad'); f.querySelector('[data-areapick]').focus();
+        return toast(T('এলাকা বাছুন'));
       }
       if (f.dataset.addlisting) {
         const fd = new FormData(f), v = Object.fromEntries(fd), [cat, sub] = (v.catsub || '|').split('|');

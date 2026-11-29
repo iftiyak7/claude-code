@@ -6,7 +6,8 @@ import { googleBtn } from './page_account.js';
 import { KINDS, OPTS, catName, getItem, isTown, items, showClassifieds, subLabel, subName } from './data.js';
 import { cache } from './page_classifieds.js';
 import { pages } from './pages.js';
-import { norm } from './search.js';
+import { norm, subWords } from './search.js';
+import { toEnglishName } from './translit.js';
 import { go, render } from './router.js';
 import { APP_UA, LANG, LOGO, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, toLatin, toast, upload } from './util.js';
 
@@ -98,6 +99,15 @@ async function addMedia(kind, files) {
   }
 }
 export const mediaBody = () => ({ images: MEDIA.images.filter(m => m.url).map(m => m.url), videos: MEDIA.videos.filter(m => m.url).map(m => m.url) });
+export const termsTick = () => `<label class="check"><input type="checkbox" name="agree" required><span>${T('আমি Jashore360-এর {t} পড়েছি ও মেনে নিচ্ছি', { t: `<a href="#/terms" target="_blank" style="color:var(--brand);font-weight:600">${T('শর্তাবলি')}</a>` })}</span></label>`;
+// Search keywords suggested for a type: its Bangla and English names, the category's, and the words people search it with
+export function keywordsFor(value) {
+  const [cat, sub] = (value || '').split('|'), c = S.CAT[cat];
+  if (!c) return '';
+  const words = [c.subs?.[sub], c.subsEn?.[sub], c.bn, c.en, ...subWords(sub)].filter(Boolean).map(w => String(w).trim().toLowerCase());
+  return [...new Set(words)].slice(0, 10).join(', ');
+}
+export { toEnglishName };
 export function fillForm(f, d) {
   const v = { ...d, features: (d.features || []).join(', '), tags: (d.tags || []).join(', '), open: /^\d/.test(d.hours || '') ? d.hours.split('-')[0] : '', close: /^\d/.test(d.hours || '') ? d.hours.split('-')[1] : '' };
   [...f.elements].forEach(el => { if (el.name && !['checkbox', 'radio', 'file'].includes(el.type) && v[el.name] != null) el.value = String(v[el.name]); });
@@ -105,6 +115,10 @@ export function fillForm(f, d) {
   if (f.halal) f.halal.checked = !!d.halal;
   f.querySelectorAll('[name=off]').forEach(el => { el.checked = (d.off || []).includes(+el.value); });
   if (f.lat && d.lat != null) setLoc(f, d.lat, d.lng);
+  if (f.nameEn?.value) f.nameEn.dataset.own = '1';             // an English name already there is the person's own
+  if (f.tags?.value) f.tags.dataset.own = '1';
+  const ap = f.querySelector('[data-areapick] span');
+  if (ap && d.area) ap.textContent = areaName(d.area);
 }
 // Terms and privacy text as written by the admin: a blank line starts a new paragraph, "## " a heading, a short "Label:" is bold
 const legalHtml = doc => ((LANG() === 'en' && doc?.en) || doc?.bn || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => x.startsWith('## ')
@@ -152,22 +166,24 @@ export function init() {
     if (!S.ME) { go('#/login?next=' + encodeURIComponent('/post/' + what + (p.toString() ? '?' + p : ''))); return ''; }
     if (pages.post.done) { const d = pages.post.done; pages.post.done = null;
       return `${topbar(T('জমা হয়েছে'))}${empty(T('জমা হয়েছে!'), T(d), `<a class="btn sm" href="#/account${what === 'listing' ? '' : '?tab=ads'}">${T('আমার অ্যাকাউন্ট')}</a>`, 'check')}`; }
-    const myArea = ls.get('area', ''), opt = a => `<option value="${esc(a)}" ${a === myArea ? 'selected' : ''}>${esc(areaName(a))}</option>`;
-    const areaSel = `<select name="area"><optgroup label="${T('যশোর শহর')}">${(S.D.areas || []).filter(isTown).map(opt).join('')}</optgroup>
-      <optgroup label="${T('উপজেলা')}">${(S.D.areas || []).filter(a => !isTown(a)).map(opt).join('')}</optgroup></select>`;
+    // the area is chosen in a sheet with a search box and the town grouped by side (see areaPickSheet), not a long drop-down
+    const myArea = ls.get('area', '');
+    const areaSel = `<input type="hidden" name="area" value="${esc(myArea)}"><button type="button" class="areapick" data-areapick>
+      <span>${esc(myArea ? areaName(myArea) : T('এলাকা বাছুন'))}</span>${icon('chevD', 18)}</button>`;
     const editNote = edit ? `<div class="note warn">${icon('edit', 18)}<span>${T(edit.review === 'approved' || edit.review === 'rejected' ? 'পরিবর্তন জমা দিলে অ্যাডমিন আবার যাচাই করবেন, ততক্ষণ এটি অ্যাপে দেখাবে না।' : 'পরিবর্তন জমা দিন — অ্যাডমিন যাচাই করে প্রকাশ করবেন।')}</span></div>` : '';
     const editAttr = edit ? ` data-edit="${esc(edit.id)}"` : '';
     if (what === 'listing') {
       const mode = !edit && p.get('mode') === 'paid' && !NO_PAY ? 'paid' : 'free', groups = listingCats(mode);
       const pick = p.get('cat') && S.CAT[p.get('cat')] ? `${p.get('cat')}|${p.get('sub') || ''}` : '';      // opened from a category page
       const first = groups.find(g => !pick || g.c.id === pick.split('|')[0]) || groups[0];
-      const ex = nameExample(edit ? `${edit.cat}|${edit.sub}` : pick && pick.split('|')[1] ? pick : first ? `${first.c.id}|${first.subs[0]}` : '');
+      const exVal = edit ? `${edit.cat}|${edit.sub}` : pick && pick.split('|')[1] ? pick : first ? `${first.c.id}|${first.subs[0]}` : '';
+      const ex = nameExample(exVal);
       return `${topbar(T(edit ? 'তথ্য সম্পাদনা' : mode === 'paid' ? 'ব্যবসার প্রচার' : 'তথ্য যোগ করুন'))}
       ${editNote || `<div class="note">${icon(mode === 'paid' ? 'store' : 'landmark', 18)}<span>${T(mode === 'paid' ? 'তথ্য দিন, প্যাকেজ বাছুন, তারপর বিকাশ/নগদে পেমেন্ট করুন। যাচাইয়ের পর প্রকাশিত হবে।' : 'যেকোনো দোকান, সেবা বা প্রতিষ্ঠানের তথ্য ফ্রিতে যোগ করুন। অ্যাডমিন যাচাই করে প্রকাশ করবেন।')}</span></div>`}
       <form class="form" data-addlisting="${mode}"${editAttr}>
         <h3 class="fsec">${T('মৌলিক তথ্য')}</h3>
         <label class="field"><span>${T('নাম (বাংলা)')} *</span><input name="name" required maxlength="120" placeholder="${esc(ex[0])}"></label>
-        <label class="field"><span>${T('নাম (English)')}</span><input name="nameEn" maxlength="120" placeholder="${esc(ex[1])}" autocapitalize="words"><em>${T('ইংরেজি ভাষার অ্যাপে ও খোঁজায় দেখায়')}</em></label>
+        <label class="field"><span>${T('নাম (English)')}</span><input name="nameEn" maxlength="120" placeholder="${esc(ex[1])}" autocapitalize="words"><em>${T('বাংলা নাম থেকে নিজে বসে — বানান ঠিক না হলে বদলে দিন')}</em></label>
         ${edit ? `<label class="field"><span>${T('ধরন')}</span><input value="${esc(subLabel(edit))}" disabled></label>`
           : `<label class="field"><span>${T('ধরন')} *</span><select name="catsub" required>${groups.map(g => `<optgroup label="${esc(catName(g.c))}">${g.subs.map((s, i) => `<option value="${g.c.id}|${s}" ${pick === `${g.c.id}|${s}` || (pick === `${g.c.id}|` && !i) ? 'selected' : ''}>${esc(subName(g.c, s))}</option>`).join('')}</optgroup>`).join('')}</select></label>`}
         <div class="two"><label class="field"><span>${T('এলাকা')} *</span>${areaSel}</label>
@@ -176,7 +192,7 @@ export function init() {
         <label class="field"><span>${T('বিবরণ (English)')}</span><textarea name="aboutEn" maxlength="3000" placeholder="${T('ঐচ্ছিক')}"></textarea></label>
         <label class="field"><span>${T('ছোট নোট')}</span><input name="note" maxlength="400" placeholder="${T('যেমন: শুক্রবার জুমার পর খোলে')}"><em>${T('তালিকায় নামের নিচে দেখায়')}</em></label>
         <div class="two"><label class="field"><span>${T('সুবিধা')}</span><input name="features" maxlength="400" placeholder="${T('পার্কিং, হোম ডেলিভারি')}"><em>${T('কমা দিয়ে আলাদা করুন')}</em></label>
-          <label class="field"><span>${T('সার্চ কীওয়ার্ড')}</span><input name="tags" maxlength="400" placeholder="kacchi, তেহারি, biryani"><em>${T('মানুষ যে শব্দে খুঁজবে')}</em></label></div>
+          <label class="field"><span>${T('সার্চ কীওয়ার্ড')}</span><input name="tags" maxlength="400" value="${esc(edit ? '' : keywordsFor(exVal))}" placeholder="kacchi, তেহারি, biryani"><em>${T('ধরন অনুযায়ী নিজে বসে — দরকার হলে বদলান')}</em></label></div>
         <label class="switch"><span>${icon('halal', 16)} ${T('হালাল খাবার')}<small>${T('রেস্টুরেন্ট বা খাবারের দোকান হলে')}</small></span><input type="checkbox" name="halal"></label>
 
         <h3 class="fsec">${T('যোগাযোগ ও অবস্থান')}</h3>
@@ -200,6 +216,7 @@ export function init() {
         ${mediaField()}
         ${mode === 'paid' && !edit ? `<div class="field"><span>${T('প্যাকেজ বাছুন')} *</span>${planCards(S.D.plans?.[0]?.id)}</div>` : ''}
         <label class="check"><input type="checkbox" required><span>${T('আমি নিশ্চিত করছি তথ্যগুলো সঠিক এবং প্রকাশের অনুমতি আছে।')}</span></label>
+        ${termsTick()}
         <button class="btn block" type="submit">${T(edit ? 'পরিবর্তন জমা দিন' : mode === 'paid' ? 'পরবর্তী: পেমেন্ট' : 'জমা দিন')}</button></form>`;
     }
     const k = KINDS[what]; if (!k) return pages.notfound();
@@ -241,6 +258,7 @@ export function init() {
         <label class="field"><span>WhatsApp</span><input name="whatsapp" inputmode="tel" placeholder="${T('ঐচ্ছিক')}"></label>
         ${mediaField()}
         <label class="check"><input type="checkbox" required><span>${T('আমি নিশ্চিত করছি বিজ্ঞাপনের তথ্য সঠিক।')}</span></label>
+        ${termsTick()}
         <button class="btn block" type="submit">${T(edit ? 'পরিবর্তন জমা দিন' : 'বিজ্ঞাপন জমা দিন')}</button></form>`;
   };
   pages.pay = ([lid]) => {

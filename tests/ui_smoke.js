@@ -67,6 +67,14 @@ const ADMIN = ['dashboard', 'listings', 'listings/h-general', 'listings/new', 's
   if (!(await ap.locator('input[name=name]').getAttribute('placeholder') || '').includes('ইলেকট্রিক')) errors.push('add form: example name is not for electricians');
   await ap.selectOption('select[name=catsub]', 'religious|mosque');
   if (!(await ap.locator('input[name=name]').getAttribute('placeholder') || '').includes('মসজিদ')) errors.push('add form: example name does not follow the category');
+  // the English name follows the Bangla one, keywords follow the type, the area comes from a searchable sheet
+  await ap.fill('input[name=name]', 'বায়তুল আমান জামে মসজিদ');
+  if (await ap.inputValue('input[name=nameEn]') !== 'Baitul Aman Jame Masjid') errors.push('add form: English name not filled: ' + await ap.inputValue('input[name=nameEn]'));
+  if (!(await ap.inputValue('input[name=tags]')).includes('মসজিদ')) errors.push('add form: keywords not filled for the type');
+  await ap.click('[data-areapick]'); await ap.waitForTimeout(300);
+  await ap.fill('[data-areaq]', 'ঘোপ'); await ap.locator('[data-pick]:not([hidden])').first().click(); await ap.waitForTimeout(200);
+  if (await ap.inputValue('input[name=area]') !== 'ঘোপ') errors.push('add form: area not picked from the sheet');
+  if (!(await ap.locator('input[name=agree][required]').count())) errors.push('add form: no terms tick');
 
   // admin
   const a = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();

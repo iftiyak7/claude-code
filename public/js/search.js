@@ -25,6 +25,8 @@ export const buildKeys = () => {
     Object.entries(c.subsEn || {}).forEach(([sid, lbl]) => KEYS.push({ k: norm(lbl), cat: c.id, sub: sid }));
   });
 };
+// words people search with for one type (used to suggest an entry's search keywords)
+export const subWords = sub => Object.keys(SUBKEYS).filter(k => SUBKEYS[k] === sub);
 const SUBKEYS = { kacchi: 'biryani', kachchi: 'biryani', 'কাচ্চি': 'biryani', biryani: 'biryani', biriyani: 'biryani', 'বিরিয়ানি': 'biryani', pizza: 'fastfood',
   burger: 'fastfood', 'পিজা': 'fastfood', 'বার্গার': 'fastfood', coffee: 'cafe', cafe: 'cafe', 'কফি': 'cafe', 'চা': 'cafe', pharmacy: 'pharmacy',
   'ফার্মেসি': 'pharmacy', 'ফার্মেসী': 'pharmacy', 'ওষুধ': 'pharmacy', farmesi: 'pharmacy', dentist: 'dental', 'ডেন্টিস্ট': 'dental', 'দাঁত': 'dental',

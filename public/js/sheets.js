@@ -64,6 +64,26 @@ export function noticesSheet() {
     <b style="display:block">${n.type === 'alert' ? '⚠ ' : ''}${esc(loc(n, 'title'))}</b><p>${esc(loc(n, 'body'))}</p></div>`).join('') || empty(T('কোনো ঘোষণা নেই'), '', '', 'bell')}`);
   document.querySelector('.homebar .dot')?.remove();
 }
+// Picking the area of a new entry: a search box and the same grouping as the area sheet, nothing else.
+export function areaPickSheet(cur, onPick) {
+  const all = S.D.areas || [], town = all.filter(isTown), upa = all.filter(a => !isTown(a));
+  const pill = a => `<button type="button" class="pill sm ${a === cur ? 'on' : ''}" data-pick="${esc(a)}" data-k="${esc(norm(a + ' ' + areaName(a)))}">${esc(areaName(a))}</button>`;
+  openSheet(`${sheetHead(T('এলাকা বাছুন'))}
+    <div class="search" style="margin-bottom:12px">${icon('search', 18)}<input type="search" placeholder="${T('এলাকা খুঁজুন — যেমন ঘোপ, নিউমার্কেট')}" data-areaq></div>
+    ${town.length ? `<h4>${T('যশোর শহর')}</h4>${townGroups(town).map(g => `<div class="agroup">${g.label ? `<h5>${T(g.label)}</h5>` : ''}<div class="pills wrap">${g.areas.map(pill).join('')}</div></div>`).join('')}` : ''}
+    <h4>${T('উপজেলা')}</h4><div class="agroup"><div class="pills wrap">${upa.map(pill).join('')}</div></div>
+    <p class="muted" data-areanone hidden style="font-size:13px">${T('এই নামে এলাকা নেই — কাছের এলাকা বাছুন, ঠিকানার ঘরে পুরো ঠিকানা লিখুন।')}</p>`, sh => {
+    sh.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { onPick(b.dataset.pick); closeSheet(); } });
+    const q = sh.querySelector('[data-areaq]');
+    q.addEventListener('input', () => {
+      const v = norm(q.value);
+      sh.querySelectorAll('[data-pick]').forEach(x => x.hidden = !!v && !x.dataset.k.includes(v));
+      sh.querySelectorAll('.agroup').forEach(g => g.hidden = !g.querySelector('[data-pick]:not([hidden])'));
+      sh.querySelectorAll('h4').forEach(h => { let n = h.nextElementSibling, any = false; while (n && n.classList.contains('agroup')) { any ||= !n.hidden; n = n.nextElementSibling; } h.hidden = !any; });
+      sh.querySelector('[data-areanone]').hidden = !!sh.querySelector('[data-pick]:not([hidden])');
+    });
+  });
+}
 export function areaSheet() {
   const cur = ls.get('area', ''), all = S.D.areas || [];
   const town = all.filter(isTown), upa = all.filter(a => !isTown(a));
