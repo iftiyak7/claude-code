@@ -115,8 +115,9 @@ export function init() {
   /* ---------------- add / post ---------------- */
   pages.add = () => {
     // One grid of cards for everything that can be added: the categories, then ads (and, on the website, promotion).
-    const card = (href, c, ic, title, sub, paid) => `<a href="${href}" style="--c:${esc(c)}"><i class="tag ${paid ? 'ad' : 'ok'} corner">${T(paid ? 'পেইড' : 'ফ্রি')}</i><span>${icon(ic, 24)}</span>
-        <b>${esc(title)}</b><small>${esc(sub)}</small></a>`;
+    // Add tiles look different from the category cards on Explore: a dashed outline, a round icon with a small +, text in the middle.
+    const card = (href, c, ic, title, sub, paid) => `<a href="${href}" style="--c:${esc(c)}"><span class="ai">${icon(ic, 24)}<em>${icon('plus', 12)}</em></span>
+        <b>${esc(title)}</b><small>${esc(sub)}</small><i class="tag ${paid ? 'ad' : 'ok'}">${T(paid ? 'পেইড' : 'ফ্রি')}</i></a>`;
     const ads = [['job', 'briefcase', '#f2711c', 'চাকরির বিজ্ঞাপন', 'আপনার প্রতিষ্ঠানে লোক নিন'],
       ['rent', 'home', '#4f6bed', 'বাসা / ফ্ল্যাট ভাড়া', 'টু-লেট বিজ্ঞাপন দিন'],
       ['mess', 'bed', '#0f9fa8', 'মেস / সিট ভাড়া', 'খালি সিটের খবর দিন'],
