@@ -44,8 +44,8 @@ function couponsTab() {
             : b.status === 'paused' ? `<button class="btn sm ghost" data-cpstatus="${b.id}|active">${T('চালু করুন')}</button>` : ''}
             <button class="btn sm ghost" data-cpstatus="${b.id}|deleted">${T('মুছুন')}</button></div>` : ''}</div></div>`; }).join('') || `<p class="muted">${T('এখনো কোনো অফার দেননি।')}</p>`}
       <form class="form cpnew" data-cpnew><h4 style="margin:6px 0 0">${T('নতুন অফার দিন')}</h4>
-        <label class="field"><span>${T('কোন প্রতিষ্ঠানের অফার?')} *</span><select name="listing" required>${c.listings.filter(l => l.approved !== false).map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select>
-          ${c.listings.some(l => l.approved === false) ? `<em>${T('যাচাইয়ের অপেক্ষায় থাকা প্রতিষ্ঠান প্রকাশের পর এখানে আসবে।')}</em>` : ''}</label>
+        <label class="field"><span>${T('কোন প্রতিষ্ঠানের অফার?')} *</span><select name="listing" required>${c.listings.map(l => `<option value="${esc(l.id)}">${esc(l.name)}${l.approved === false ? ' — ' + T('যাচাইয়ের অপেক্ষায়') : ''}</option>`).join('')}</select>
+          ${c.listings.some(l => l.approved === false) ? `<em>${T('যাচাইয়ের অপেক্ষায় থাকা প্রতিষ্ঠানের অফার প্রতিষ্ঠান প্রকাশ হলেই দেখাবে।')}</em>` : ''}</label>
         <label class="field"><span>${T('অফার')} *</span><input name="title" required maxlength="120" placeholder="${T('যেমন: সব খাবারে ২০% ছাড়')}"></label>
         <label class="field"><span>${T('বিস্তারিত / শর্ত')}</span><input name="details" maxlength="600" placeholder="${T('যেমন: ৫০০ টাকার বেশি অর্ডারে')}"></label>
         <div class="two"><label class="field"><span>${T('শেষ তারিখ')}</span><input name="ends" type="date"></label>

@@ -187,8 +187,13 @@ h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
   background: rgba(15, 27, 45, .94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 26px; box-shadow: var(--shadow-lg); }
 .fnav a { width: 52px; height: 52px; border-radius: 19px; display: grid; place-items: center; color: rgba(255, 255, 255, .62); transition: background .2s, color .2s; }
 .fnav a.on { background: #fff; color: #0f1b2d; }
-.fnav a.add { background: var(--brand); color: #fff; border-radius: 50%; box-shadow: 0 6px 16px -6px var(--brand); }
-.fnav a.add.on { background: var(--brand); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); }
+/* the + button has its own shape: a round button raised above the bar, so it never looks like a chosen tab */
+.fnav a.add { width: 60px; height: 60px; margin: -24px 2px 0; align-self: flex-start; border-radius: 50%; background: linear-gradient(145deg, #34d399, var(--brand) 60%, #0b7a57);
+  color: #fff; border: 4px solid var(--bg); box-shadow: 0 10px 22px -8px var(--brand); transition: transform .2s, box-shadow .2s; }
+.fnav a.add svg { width: 26px; height: 26px; transition: transform .25s; }
+.fnav a.add.on { background: linear-gradient(145deg, #34d399, var(--brand) 60%, #0b7a57); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 45%, transparent), 0 10px 22px -8px var(--brand); }
+.fnav a.add.on svg { transform: rotate(90deg); }
+.fnav a.add:active { transform: scale(.94); }
 .fnav a:focus:not(:focus-visible) { outline: none; }
 :root[data-theme="dark"] .fnav { background: rgba(30, 42, 64, .95); border: 1px solid var(--line); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fnav { background: rgba(30, 42, 64, .95); border: 1px solid var(--line); } }

@@ -408,6 +408,7 @@ Object.assign(window.I18N_EN, {
   "শুধু ছবি বা ভিডিও দেওয়া যায়": "Only photos or videos can be added",
   "সর্বোচ্চ {n}টি ছবি": "Up to {n} photos",
   "সর্বোচ্চ {n}টি ভিডিও": "Up to {n} video",
+  'যাচাইয়ের অপেক্ষায় থাকা প্রতিষ্ঠানের অফার প্রতিষ্ঠান প্রকাশ হলেই দেখাবে।': 'An offer for a business still waiting for its check shows once the business is published.',
   'যশোর শহর': 'Jashore town', 'শহরের কেন্দ্র': 'Town centre', 'উত্তর দিক': 'North side', 'পূর্ব দিক': 'East side', 'দক্ষিণ দিক': 'South side',
   'পশ্চিম দিক': 'West side', 'অন্যান্য এলাকা': 'Other areas',
   'উপজেলা': 'Upazilas',

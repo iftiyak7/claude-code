@@ -83,15 +83,16 @@ def my_coupons(h):
 
 @route('POST', '/my/coupons', auth='user')
 def my_add_coupon(h):
-    """A business owner offers a coupon on their own listing; it goes live after the admin approves it."""
+    """A business owner offers a coupon on their own listing (also one still waiting for its check); the admin approves the
+    coupon, and it shows once both the coupon and the listing are published."""
     b = h.body()
     if not rate_ok('mkcp:%d' % h.me['id'], 10, 86400):
         raise ApiError(429, 'আজ অনেক কুপন তৈরি হয়েছে, পরে চেষ্টা করুন')
     cp = clean_coupon(dict(b, audience='public'))
     with db() as c:
         lid = resolve_lid(c, str(b.get('listing') or ''))
-        if not c.execute("SELECT 1 FROM listings WHERE id=? AND owner_id=? AND review='approved'", (lid, h.me['id'])).fetchone():
-            raise ApiError(403, 'শুধু নিজের প্রকাশিত ব্যবসার জন্য কুপন দেওয়া যায়')
+        if not c.execute("SELECT 1 FROM listings WHERE id=? AND owner_id=? AND review!='rejected'", (lid, h.me['id'])).fetchone():
+            raise ApiError(403, 'শুধু নিজের প্রতিষ্ঠানের জন্য কুপন দেওয়া যায়')
         cid = new_id('k')
         c.execute('INSERT INTO coupons (id, listing_id, title, details, starts, ends, max_claims, audience, status, created_by, owner_id, created_at) '
                   "VALUES (?,?,?,?,?,?,?,?,'pending',?,?,?)", (cid, lid, cp['title'], cp['details'], cp['starts'], cp['ends'], cp['max_claims'],

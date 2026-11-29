@@ -35,6 +35,15 @@ class CouponTest(ServerTest):
         self.assertIn(owner.put('/my/coupons/' + cp['id'], {'status': 'paused'})[0], (403, 404))    # the admin's coupon, not the owner's
         self.ok(adm.put('/admin/coupons/' + oc['id'], {'status': 'active'}))
         self.assertIn(oc['id'], [x['id'] for x in self.ok(u1.get('/coupons'))])
+        # an offer can be prepared for a business that is still waiting for its check; it shows once both are published
+        lid2 = self.ok(owner.post('/my/listings', {'name': 'নতুন দোকান', 'cat': 'shop', 'sub': 'grocery'}))['id']
+        mine = {x['id']: x for x in self.ok(owner.get('/my/coupons'))['listings']}
+        self.assertFalse(mine[lid2]['approved'])
+        oc2 = self.ok(owner.post('/my/coupons', {'listing': lid2, 'title': 'উদ্বোধনী ১০% ছাড়'}))
+        self.ok(adm.put('/admin/coupons/' + oc2['id'], {'status': 'active'}))
+        self.assertNotIn(oc2['id'], [x['id'] for x in self.ok(u1.get('/coupons'))])
+        self.ok(adm.post('/admin/listings/%s/review' % lid2, {'review': 'approved'}))
+        self.assertIn(oc2['id'], [x['id'] for x in self.ok(u1.get('/coupons'))])
 
 
 if __name__ == '__main__':
