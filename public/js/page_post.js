@@ -9,7 +9,7 @@ import { pages } from './pages.js';
 import { norm, subWords } from './search.js';
 import { toEnglishName } from './translit.js';
 import { go, render } from './router.js';
-import { APP_UA, LANG, LOGO, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, phoneNo, toLatin, toast, upload } from './util.js';
+import { APP_UA, LANG, LOGO, MULTI, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, phoneNo, toLatin, toast, upload } from './util.js';
 
 const planName = pl => LANG() === 'en' ? pl.en || pl.bn : pl.bn;
 const planCards = sel => `<div class="plans">${(S.D.plans || []).map(pl => `<label class="plan ${sel === pl.id ? 'on' : ''}"><input type="radio" name="plan" value="${esc(pl.id)}" ${sel === pl.id ? 'checked' : ''}>
@@ -68,7 +68,7 @@ export function drawMedia() {
     // The add tile is created once and kept, so a file picker that is open while other uploads finish is never orphaned.
     let add = box.querySelector('label');
     if (!add) {
-      box.insertAdjacentHTML('beforeend', `<label>${icon(k === 'images' ? 'camera' : 'video', 22)}<input type="file" accept="${k === 'images' ? 'image/*' : 'video/*'}" ${k === 'images' ? 'multiple' : ''} data-addmedia="${k}"></label>`);
+      box.insertAdjacentHTML('beforeend', `<label>${icon(k === 'images' ? 'camera' : 'video', 22)}<input type="file" accept="${k === 'images' ? 'image/*' : 'video/*'}" ${k === 'images' ? MULTI : ''} data-addmedia="${k}"></label>`);
       add = box.querySelector('label');
       add.querySelector('input').addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; addMedia(k, files); });
     }

@@ -5,7 +5,7 @@ import { empty } from './components.js';
 import { catName, catOf, isTown, nameOf, townGroups } from './data.js';
 import { doLocate, go, render } from './router.js';
 import { norm } from './search.js';
-import { T, api, areaName, compress, esc, fmtDate, loc, ls, money, num, toast, upload } from './util.js';
+import { MULTI, T, api, areaName, compress, esc, fmtDate, loc, ls, money, num, toast, upload } from './util.js';
 
 /* ---------------- sheets ---------------- */
 function openSheet(html, mount) {
@@ -161,7 +161,7 @@ function sheetMedia(sh, start = {}) {
   return { get: () => ({ images: got.images.map(v => v.url).filter(Boolean), videos: got.videos.map(v => v.url).filter(Boolean) }), busy: () => busy > 0 };
 }
 const mediaField = label => S.ME ? `<div class="field"><span>${T(label)}</span><div class="photos" data-smedia>
-    <label>${icon('camera', 22)}<input type="file" accept="image/*,video/*" multiple></label></div>
+    <label>${icon('camera', 22)}<input type="file" accept="image/*,video/*" ${MULTI}></label></div>
     <em>${T('সর্বোচ্চ {a}টি ছবি ও {b}টি ভিডিও', { a: num(SHEET_MEDIA.images), b: num(SHEET_MEDIA.videos) })}</em></div>`
   : `<p class="muted" style="font-size:12.5px;margin:0">${T('ছবি বা ভিডিও দিতে')} <a href="#/login?next=${encodeURIComponent(location.hash.slice(1) || '/')}" style="color:var(--brand);font-weight:600">${T('লগইন করুন')}</a></p>`;
 

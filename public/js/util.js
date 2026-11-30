@@ -31,6 +31,9 @@ export const APP_UA = navigator.userAgent.match(/Jashore360App\/(\d+)/);
 // Inside the Android app nothing is sold: Google Play's payments rules do not allow paid packages paid by bKash/Nagad there.
 // The website still offers them; the app does not link to them either.
 export const NO_PAY = !!APP_UA;
+// App builds before 8 lose the photos when several are picked at once (Android hands them back in a way those builds
+// did not read), so there the picker takes one file at a time; tapping the camera tile again adds the next.
+export const MULTI = !APP_UA || +APP_UA[1] >= 8 ? 'multiple' : '';
 let toastT;
 export function toast(msg) {
   const t = document.getElementById('toast');
