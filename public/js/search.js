@@ -33,7 +33,9 @@ const SUBKEYS = { kacchi: 'biryani', kachchi: 'biryani', 'কাচ্চি': '
   'চক্ষু': 'eye', 'চোখ': 'eye', police: 'police', 'পুলিশ': 'police', 'থানা': 'police', thana: 'police', fire: 'fire', 'ফায়ার': 'fire',
   ambulance: 'ambulance', 'অ্যাম্বুলেন্স': 'ambulance', 'এম্বুলেন্স': 'ambulance', 'মসজিদ': 'mosque', masjid: 'mosque', mosque: 'mosque',
   'ওসি': 'police', oc: 'police', 'নামাজ': 'mosque', namaz: 'mosque', 'ঈদগাহ': 'eidgah', eidgah: 'eidgah', 'হোমিও': 'homeo', 'হোমিওপ্যাথি': 'homeo', 'হোমিওপ্যাথিক': 'homeo',
-  homeo: 'homeo', homio: 'homeo', homeopathy: 'homeo', homeopathic: 'homeo', 'চেম্বার': 'doctor', chamber: 'doctor' };
+  homeo: 'homeo', homio: 'homeo', homeopathy: 'homeo', homeopathic: 'homeo', 'চেম্বার': 'doctor', chamber: 'doctor',
+  'মধু': 'honey', modhu: 'honey', honey: 'honey', 'গুড়': 'gur', gur: 'gur', 'পাটালি': 'gur', patali: 'gur', 'ঘানি': 'oil', ghani: 'oil',
+  'ঘি': 'dairy', ghee: 'dairy', 'অর্গানিক': 'organic', organic: 'organic', 'বিষমুক্ত': 'organic', 'বাদাম': 'dryfruit', 'ভেষজ': 'herbal', 'হারবাল': 'herbal', herbal: 'herbal' };
 const KINDKEYS = { 'ভাড়া': 'rent', 'বাসা': 'rent', 'ফ্ল্যাট': 'rent', rent: 'rent', flat: 'rent', 'টুলেট': 'rent', tolet: 'rent', mess: 'mess', 'মেস': 'mess', 'সিট': 'mess',
   job: 'job', jobs: 'job', 'চাকরি': 'job', 'চাকরী': 'job', chakri: 'job', 'টিউশন': 'tuition', 'টিউশনি': 'tuition', tuition: 'tuition', tutor: 'tuition',
   'টিউটর': 'tuition', 'গৃহশিক্ষক': 'tuition', 'প্রাইভেট': 'tuition' };

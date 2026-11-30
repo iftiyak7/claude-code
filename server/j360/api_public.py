@@ -63,8 +63,9 @@ def api_reviews(h, lid):
     with db() as c:
         lid = resolve_lid(c, lid)
         rows = c.execute('SELECT * FROM reviews WHERE listing_id=? AND hidden=0 ORDER BY created_at DESC LIMIT 200', (lid,)).fetchall()
-        mine = me and c.execute('SELECT 1 FROM reviews WHERE listing_id=? AND user_id=?', (lid, me['id'])).fetchone()
-    h.json({'reviews': [review_row(r) for r in rows], 'mine': bool(mine)})
+        mine = me and c.execute('SELECT * FROM reviews WHERE listing_id=? AND user_id=?', (lid, me['id'])).fetchone()
+    # "mine" is the person's own review (even one the admin hid), so they can edit or delete it
+    h.json({'reviews': [dict(review_row(r), own=bool(me and r['user_id'] == me['id'])) for r in rows], 'mine': review_row(mine) if mine else None})
 
 
 REVIEW_MEDIA = {'images': 5, 'videos': 1}
@@ -95,7 +96,7 @@ def api_add_review(h):
             raise ApiError(403, 'নিজের প্রতিষ্ঠানে রিভিউ দেওয়া যায় না')
         if c.execute('SELECT 1 FROM reviews WHERE listing_id=? AND user_id=?', (lid, me['id'])).fetchone():
             raise ApiError(409, 'একটি প্রতিষ্ঠানে একবারই রিভিউ দেওয়া যায়')
-        crit = {str(k)[:40]: max(1, min(5, int(v))) for k, v in (b.get('crit') or {}).items() if str(v).isdigit()} or None
+        crit = review_crit(b)
         photo = save_image(b['photo'], 2 * 1024 * 1024) if b.get('photo') else None      # older app versions send one photo inline
         media = review_media(b, me['id'])
         c.execute('INSERT INTO reviews (id, listing_id, stars, crit, name, text, photo, device, ip, created_at, user_id, media) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -103,6 +104,50 @@ def api_add_review(h):
                    s(b.get('text'), 1500), photo, 'u:%d' % me['id'], hashlib.sha256(h.ip().encode()).hexdigest()[:16], int(time.time()), me['id'],
                    media))
         inc(c, 'reviews')
+    bump()
+    h.json({'ok': True})
+
+
+def review_crit(b):
+    return {str(k)[:40]: max(1, min(5, int(v))) for k, v in (b.get('crit') or {}).items() if str(v).isdigit()} or None
+
+
+def own_review(c, rid, uid):
+    r = c.execute('SELECT * FROM reviews WHERE id=? AND user_id=?', (rid, uid)).fetchone()
+    if not r:
+        raise ApiError(404, 'রিভিউ পাওয়া যায়নি')
+    return r
+
+
+@route('PUT', r'/reviews/(\w+)', auth='user')
+def api_edit_review(h, rid):
+    """The writer can change their own review: stars, details, text, photos and video. It is marked as edited;
+    the admin's hide and the reply stay as they were."""
+    b, me = h.body(), h.me
+    if not rate_ok('rvedit:%d' % me['id'], 30, 86400):
+        raise ApiError(429, 'আজ অনেকবার সম্পাদনা হয়েছে, পরে চেষ্টা করুন')
+    stars = to_int(b.get('stars')) or 0
+    if not 1 <= stars <= 5:
+        raise ApiError(400, 'স্টার রেটিং দিন')
+    with db() as c:
+        r = own_review(c, rid, me['id'])
+        old = review_row(r)
+        m = clean_media(b, me['id'], keep=old['images'] + old['videos'])     # new uploads of theirs, or files the review already had
+        m = {k: (m.get(k) or [])[:n] for k, n in REVIEW_MEDIA.items()}
+        crit = review_crit(b)
+        c.execute('UPDATE reviews SET stars=?, crit=?, text=?, photo=NULL, media=?, name=?, edited_at=? WHERE id=?',
+                  (stars, json.dumps(crit, ensure_ascii=False) if crit else None, s(b.get('text'), 1500),
+                   json.dumps(m) if m['images'] or m['videos'] else None, me['name'], int(time.time()), rid))
+    bump()
+    h.json({'ok': True})
+
+
+@route('DELETE', r'/reviews/(\w+)', auth='user')
+def api_delete_review(h, rid):
+    with db() as c:
+        own_review(c, rid, h.me['id'])
+        c.execute('DELETE FROM reviews WHERE id=?', (rid,))
+        c.execute('DELETE FROM votes WHERE review_id=?', (rid,))
     bump()
     h.json({'ok': True})
 

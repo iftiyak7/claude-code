@@ -120,6 +120,7 @@ class CategoryRenameTest(unittest.TestCase):
                 srv.proc.stderr.close()
                 db = sqlite3.connect(os.path.join(srv.data, 'jashore360.db'))
                 cats = json.loads(db.execute("SELECT value FROM settings WHERE key='categories'").fetchone()[0])
+                cats = [x for x in cats if x['id'] != 'natural']               # as on a site from before Natural Foods
                 for x in cats:
                     if x['id'] == 'religious':
                         x['bn'], x['en'] = bn, 'Mosques & worship'
@@ -136,6 +137,8 @@ class CategoryRenameTest(unittest.TestCase):
                     except OSError:
                         time.sleep(0.1)
                 rel = next(x for x in d['categories'] if x['id'] == 'religious')
+                ids = [x['id'] for x in d['categories']]
+                self.assertEqual(ids[ids.index('restaurant') + 1], 'natural')     # a category added later reaches older sites, after food
                 self.assertEqual((rel['bn'], rel['en']), (want, 'Mosques'))
         finally:
             srv.stop()

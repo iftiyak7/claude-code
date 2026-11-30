@@ -33,15 +33,16 @@ export async function loadReviews(it) {
   const rv = data.reviews, n = rv.length, avg = n ? rv.reduce((a, r) => a + r.stars, 0) / n : 0;
   const dist = [5, 4, 3, 2, 1].map(s => [s, rv.filter(r => r.stars === s).length]);
   const canReview = it.cat !== 'emergency' && !data.mine;
+  S.myReview = data.mine || null;
   box.innerHTML = `${n ? `<div class="rsum"><div class="big"><b>${num(avg.toFixed(1))}</b>${starsHtml(avg, 13)}<div class="muted" style="font-size:12px">${T('{n}টি রিভিউ', { n: num(n) })}</div></div>
     <div class="bars">${dist.map(([s, c]) => `<div class="bar">${num(s)}<i><u style="width:${n ? c / n * 100 : 0}%"></u></i></div>`).join('')}</div></div>` : ''}
-    ${canReview ? `<button class="btn block ghost" style="margin-top:14px" data-writereview>${icon('edit', 18)}${S.ME ? T('রিভিউ লিখুন') : T('রিভিউ দিতে লগইন করুন')}</button>` : data.mine ? `<p class="muted" style="font-size:13px;margin:14px 0 0">${icon('check', 14)} ${T('আপনি রিভিউ দিয়েছেন')}</p>` : ''}
-    <div style="margin-top:8px">${rv.map(r => `<div class="rv"><div class="who"><span class="av">${esc((r.name || '?')[0])}</span><div><b>${esc(r.name || T('ব্যবহারকারী'))}</b><small>${esc(fmtDate(r.t))}</small></div>${starsHtml(r.stars, 13)}</div>
+    ${canReview ? `<button class="btn block ghost" style="margin-top:14px" data-writereview>${icon('edit', 18)}${S.ME ? T('রিভিউ লিখুন') : T('রিভিউ দিতে লগইন করুন')}</button>` : data.mine ? `<div class="myrv"><span>${icon('check', 15)} ${T('আপনি রিভিউ দিয়েছেন')}</span><button class="btn sm ghost" data-editreview>${icon('edit', 15)}${T('সম্পাদনা')}</button></div>` : ''}
+    <div style="margin-top:8px">${rv.map(r => `<div class="rv"><div class="who"><span class="av">${esc((r.name || '?')[0])}</span><div><b>${esc(r.name || T('ব্যবহারকারী'))}${r.own ? ` <i class="tag ok">${T('আপনার')}</i>` : ''}</b><small>${esc(fmtDate(r.t))}${r.edited ? ' · ' + T('সম্পাদিত') : ''}</small></div>${starsHtml(r.stars, 13)}</div>
       ${r.crit ? `<div class="crit">${Object.entries(r.crit).map(([k, v]) => `<span class="tag">${esc(T(k))} ${num(v)}/${num(5)}</span>`).join('')}</div>` : ''}
       ${r.text ? `<p>${esc(r.text)}</p>` : ''}${(r.images || (r.photo ? [r.photo] : [])).length || r.videos?.length ? `<div class="rvmedia">${(r.images || [r.photo]).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}${(r.videos || []).map(u => `<video src="${esc(u)}" controls preload="none" playsinline></video>`).join('')}</div>` : ''}
       ${r.reply ? `<div class="reply"><b>${T('Jashore360 টিম / প্রতিষ্ঠানের উত্তর')}</b>${esc(r.reply)}</div>` : ''}
-      <div class="acts"><button data-vote="${r.id}|1">${icon('thumb', 13)}${T('উপকারী')} ${r.up ? num(r.up) : ''}</button><button data-vote="${r.id}|0">${T('অনুপকারী')} ${r.down ? num(r.down) : ''}</button>
-      <button data-reportrv="${r.id}">${icon('flag', 13)}${T('রিপোর্ট')}</button></div></div>`).join('') || (it.cat !== 'emergency' ? empty(T('এখনো রিভিউ নেই'), T('প্রথম রিভিউটি আপনিই দিন!'), '', 'msg') : '')}</div>`;
+      <div class="acts">${r.own ? `<button data-editreview>${icon('edit', 13)}${T('সম্পাদনা')}</button>` : `<button data-vote="${r.id}|1">${icon('thumb', 13)}${T('উপকারী')} ${r.up ? num(r.up) : ''}</button><button data-vote="${r.id}|0">${T('অনুপকারী')} ${r.down ? num(r.down) : ''}</button>
+      <button data-reportrv="${r.id}">${icon('flag', 13)}${T('রিপোর্ট')}</button>`}</div></div>`).join('') || (it.cat !== 'emergency' ? empty(T('এখনো রিভিউ নেই'), T('প্রথম রিভিউটি আপনিই দিন!'), '', 'msg') : '')}</div>`;
 }
 export const videoBlock = v => v?.length ? `<div class="videos">${v.map(u => `<video src="${esc(u)}" controls playsinline preload="metadata"></video>`).join('')}</div>` : '';
 const DISC = {
@@ -195,7 +196,7 @@ export function init() {
       ${qtext || c || active ? `${ctxbar(area && !nearMode ? here.length : list.length, total, nearMode)}
       ${area && !origin() ? `<div class="note">${icon('pin', 18)}<span>${T('{a}-এর ম্যাপ-অবস্থান এখনো যোগ হয়নি, তাই দূরত্ব দেখানো যাচ্ছে না।', { a: esc(areaName(area)) })} <button class="linkbtn" data-locate>${T('আমার লোকেশন দিয়ে দূরত্ব দেখুন')}</button></span></div>` : ''}
       ${nearSort && !origin() && !area ? `<div class="note">${icon('nav', 18)}<span>${T('দূরত্ব দেখতে লোকেশন চালু করুন বা এলাকা বাছুন।')} <button class="linkbtn" data-locate>${T('লোকেশন দিন')}</button> · <button class="linkbtn" data-areasheet>${T('এলাকা বাছুন')}</button></span></div>` : ''}
-      ${['restaurant', 'shop'].includes(cat) && !halal ? `<a class="pill sm" style="margin:0 0 10px" href="${link({ halal: '1' })}">${icon('halal', 14)}${T('শুধু হালাল দেখুন')}</a>` : ''}
+      ${['restaurant', 'natural', 'shop'].includes(cat) && !halal ? `<a class="pill sm" style="margin:0 0 10px" href="${link({ halal: '1' })}">${icon('halal', 14)}${T('শুধু হালাল দেখুন')}</a>` : ''}
       ${halal ? `<a class="pill sm on" style="margin:0 0 10px" href="${link({ halal: '' })}">${icon('halal', 14)}${T('শুধু হালাল')} ${icon('x', 12)}</a>` : ''}
       <div class="count"><span>${T('{n}টি ফলাফল', { n: num(list.length + rest.length) })}</span><select data-sort aria-label="${T('সাজানো')}">${(c && !qtext && origin() ? [['', 'কাছাকাছি'], ['relevant', 'প্রাসঙ্গিক'], ['rating', 'সেরা রেটিং']] : [['', 'প্রাসঙ্গিক'], ['rating', 'সেরা রেটিং'], ['near', 'কাছাকাছি']])
         .map(([k, v]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${T(v)}</option>`).join('')}</select></div>

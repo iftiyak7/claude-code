@@ -117,6 +117,9 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   'সংযোগ নেই': 'No connection', 'ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।': 'Check your internet connection and try again.', 'আবার চেষ্টা': 'Try again',
   'হোম': 'Home', 'যোগ করুন': 'Add',
   /* ---- rating criteria ---- */
+  'পণ্যের খাঁটিত্ব': 'Purity', 'প্যাকেজিং ও ডেলিভারি': 'Packaging & delivery', 'প্রাকৃতিক খাবার': 'Natural Foods',
+  'রিভিউ সম্পাদনা': 'Edit review', 'পরিবর্তন সংরক্ষণ করুন': 'Save changes', 'রিভিউ মুছে ফেলুন': 'Delete review', 'আপনার রিভিউ মুছে ফেলবেন?': 'Delete your review?',
+  'রিভিউ মুছে ফেলা হয়েছে': 'Review deleted', 'রিভিউ আপডেট হয়েছে': 'Review updated', 'আপনার': 'Yours',
   'কাজের মান': 'Quality of work', 'খাবারের মান': 'Food quality', 'তথ্যের স্বচ্ছতা': 'Clear information', 'দাম': 'Price', 'দাম অনুযায়ী মান': 'Value for money',
   'পণ্যের মান': 'Product quality', 'পরিচ্ছন্নতা': 'Cleanliness', 'পরিবেশ': 'Environment', 'পরিবেশ ও পরিচ্ছন্নতা': 'Environment & cleanliness',
   'পরিষেবা ব্যবস্থাপনা': 'Service management', 'বিক্রয়-পরবর্তী সেবা': 'After-sales service', 'ব্যবহার': 'Behaviour', 'সময়ানুবর্তিতা': 'Punctuality',

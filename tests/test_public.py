@@ -95,6 +95,33 @@ class PublicTest(ServerTest):
         self.assertEqual(reps['নম্বর বদলেছে']['media'], {'images': imgs[:2], 'videos': [vid]})
         self.assertIsNone(reps['বন্ধ']['media'])
 
+    def test_writer_can_edit_and_delete_their_review(self):
+        import json as j
+        u, other = self.srv.client(), self.srv.client()
+        u.register()
+        other.register()
+        up = lambda c, data: j.loads(c.raw('POST', '/api/my/media', data, {'Content-Type': 'image/jpeg'})[1])['url']
+        a, b2 = up(u, b'\xff\xd8\xff\xe0' + b'\x01' * 2000), up(u, b'\xff\xd8\xff\xe0' + b'\x02' * 2000)
+        theirs = up(other, b'\xff\xd8\xff\xe0' + b'\x03' * 2000)
+        self.ok(u.post('/reviews', {'listing': 'h-cmh', 'stars': 2, 'text': 'খারাপ', 'images': [a]}))
+        mine = self.ok(u.get('/listings/h-cmh/reviews'))['mine']
+        self.assertEqual((mine['stars'], mine['text']), (2, 'খারাপ'))
+        # someone else can neither edit nor delete it
+        self.assertEqual(other.put('/reviews/' + mine['id'], {'stars': 1})[0], 404)
+        self.assertEqual(other.delete('/reviews/' + mine['id'])[0], 404)
+        # the writer changes stars and text, keeps the old photo, adds one of theirs; another person's file is dropped
+        self.ok(u.put('/reviews/' + mine['id'], {'stars': 5, 'text': 'এখন ভালো', 'images': [a, b2, theirs]}))
+        d = self.ok(u.get('/listings/h-cmh/reviews'))
+        rv = next(r for r in d['reviews'] if r['id'] == mine['id'])
+        self.assertEqual((rv['stars'], rv['text'], rv['images']), (5, 'এখন ভালো', [a, b2]))
+        self.assertTrue(rv['own'] and rv['edited'])
+        self.assertFalse(next(r for r in self.ok(other.get('/listings/h-cmh/reviews'))['reviews'] if r['id'] == mine['id'])['own'])
+        self.ok(u.delete('/reviews/' + mine['id']))
+        d = self.ok(u.get('/listings/h-cmh/reviews'))
+        self.assertIsNone(d['mine'])
+        self.assertFalse(any(r['id'] == mine['id'] for r in d['reviews']))
+        self.ok(u.post('/reviews', {'listing': 'h-cmh', 'stars': 4}))     # and may write a new one
+
     def test_map_link_only_reads_coordinates(self):
         c = self.srv.client()
         r = self.ok(c.post('/maplink', {'url': 'https://www.google.com/maps/place/x/@23.1667,89.2089,17z'}))

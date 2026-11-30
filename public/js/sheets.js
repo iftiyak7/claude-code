@@ -121,11 +121,22 @@ export const ctxbar = (shown, total, nearMode) => {
 /* Photos and a video in a sheet (report, review): each file is uploaded as soon as it is picked, with a progress bar.
    Signed-in people only (uploads belong to an account). */
 const SHEET_MEDIA = { images: 5, videos: 1 };
-function sheetMedia(sh) {
+function sheetMedia(sh, start = {}) {
   const box = sh.querySelector('[data-smedia]'), got = { images: [], videos: [] };
   let busy = 0;
   if (!box) return { get: () => got, busy: () => false };
   const add = box.querySelector('label');
+  const removable = (tile, kind, slot) => {
+    const x = document.createElement('button'); x.type = 'button'; x.innerHTML = icon('x', 14); x.setAttribute('aria-label', T('সরান'));
+    x.onclick = () => { got[kind] = got[kind].filter(v => v !== slot); tile.remove(); };
+    tile.appendChild(x);
+  };
+  for (const kind of ['images', 'videos']) for (const url of (start[kind] || []).slice(0, SHEET_MEDIA[kind])) {    // already on the review
+    const tile = document.createElement('div'), slot = { url };
+    tile.className = 'ph';
+    tile.innerHTML = kind === 'images' ? `<img src="${esc(url)}" alt="">` : `<video src="${esc(url)}" muted playsinline preload="metadata"></video><span class="vtag">${icon('video', 13)}</span>`;
+    box.insertBefore(tile, add); got[kind].push(slot); removable(tile, kind, slot);
+  }
   box.querySelector('input').onchange = async e => {
     for (const file of [...e.target.files]) {
       const kind = file.type.startsWith('video/') ? 'videos' : file.type.startsWith('image/') ? 'images' : null;
@@ -141,9 +152,7 @@ function sheetMedia(sh) {
         const blob = kind === 'images' ? await compress(file, 1600, .8) : file;
         const r = await upload(blob, kind === 'images' ? 'image/jpeg' : file.type || 'video/mp4', pct => { tile.querySelector('.prog i').style.width = pct + '%'; });
         slot.url = r.url; tile.querySelector('.prog').remove();
-        const x = document.createElement('button'); x.type = 'button'; x.innerHTML = icon('x', 14); x.setAttribute('aria-label', T('সরান'));
-        x.onclick = () => { got[kind] = got[kind].filter(v => v !== slot); tile.remove(); };
-        tile.appendChild(x);
+        removable(tile, kind, slot);
       } catch (er) { toast(er.message); got[kind] = got[kind].filter(v => v !== slot); tile.remove(); }
       busy--;
     }
@@ -172,19 +181,29 @@ export function reportSheet(target) {
     };
   });
 }
-export function reviewSheet(it) {
+// mine: the person's own review, to edit it (and delete it from here)
+export function reviewSheet(it, mine = null) {
   if (!requireLogin()) return;
   const crit = catOf(it).criteria || [];
-  const pick = (f, sm = '') => `<div class="starpick ${sm}" data-field="${f}">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-v="${i}" aria-label="${num(i)}">${icon('star', 24)}</button>`).join('')}</div>`;
-  openSheet(`${sheetHead(T('রিভিউ লিখুন'))}<div class="form">
+  const val = f => f === 'stars' ? mine?.stars : mine?.crit?.[crit[+f.slice(1)]];
+  const pick = (f, sm = '') => { const v = +val(f) || 0;
+    return `<div class="starpick ${sm}" data-field="${f}"${v ? ` data-val="${v}"` : ''}>${[1, 2, 3, 4, 5].map(i => `<button type="button" data-v="${i}" aria-label="${num(i)}"${i <= v ? ' class="on"' : ''}>${icon('star', 24)}</button>`).join('')}</div>`; };
+  openSheet(`${sheetHead(T(mine ? 'রিভিউ সম্পাদনা' : 'রিভিউ লিখুন'))}<div class="form">
     <div style="text-align:center"><div class="muted" style="font-size:13px;margin-bottom:8px">${esc(nameOf(it))}</div>${pick('stars')}</div>
     ${crit.map((x, n) => `<div class="critrow"><span>${esc(T(x))}</span>${pick('c' + n, 'sm')}</div>`).join('')}
-    <label class="field"><span>${T('অভিজ্ঞতা')}</span><textarea maxlength="1500" data-text placeholder="${T('কেমন লাগল? অন্যদের জন্য উপকারী তথ্য লিখুন')}"></textarea></label>
+    <label class="field"><span>${T('অভিজ্ঞতা')}</span><textarea maxlength="1500" data-text placeholder="${T('কেমন লাগল? অন্যদের জন্য উপকারী তথ্য লিখুন')}">${esc(mine?.text || '')}</textarea></label>
     ${mediaField('ছবি ও ভিডিও (ঐচ্ছিক)')}
     ${it.cat === 'hospital' ? `<div class="note warn">${icon('info', 16)}<span>${T('রোগীর ব্যক্তিগত তথ্য লিখবেন না। চিকিৎসক সম্পর্কে অভিযোগ বিশেষ মডারেশনে যায়।')}</span></div>` : ''}
     <p class="muted" style="font-size:12.5px;margin:0">${T('রিভিউতে আপনার নাম দেখাবে: {name}', { name: esc(S.ME.name) })}</p>
-    <button class="btn block" data-submit>${T('রিভিউ জমা দিন')}</button></div>`, sh => {
-    const media = sheetMedia(sh);
+    <button class="btn block" data-submit>${T(mine ? 'পরিবর্তন সংরক্ষণ করুন' : 'রিভিউ জমা দিন')}</button>
+    ${mine ? `<button class="btn block ghost danger" data-delrv>${icon('trash', 18)}${T('রিভিউ মুছে ফেলুন')}</button>` : ''}</div>`, sh => {
+    const media = sheetMedia(sh, mine || {});
+    const done = async msg => { closeSheet(); toast(T(msg)); await refresh(); render(); };
+    if (mine) sh.querySelector('[data-delrv]').onclick = async ev => {
+      if (!confirm(T('আপনার রিভিউ মুছে ফেলবেন?'))) return;
+      ev.target.disabled = true;
+      try { await api('/reviews/' + mine.id, undefined, 'DELETE'); await done('রিভিউ মুছে ফেলা হয়েছে'); } catch (er) { toast(er.message); ev.target.disabled = false; }
+    };
     sh.addEventListener('click', e => {
       const b = e.target.closest('.starpick button');
       if (b) { const p = b.parentElement; p.dataset.val = b.dataset.v; p.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v <= +b.dataset.v)); }
@@ -196,8 +215,9 @@ export function reviewSheet(it) {
       if (media.busy()) return toast(T('ছবি/ভিডিও আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন'));
       ev.target.disabled = true;
       try {
-        await api('/reviews', { listing: it.id, stars, crit: cr, text: sh.querySelector('[data-text]').value, ...media.get() });
-        closeSheet(); toast(T('রিভিউয়ের জন্য ধন্যবাদ!')); await refresh(); render();
+        const body = { listing: it.id, stars, crit: cr, text: sh.querySelector('[data-text]').value, ...media.get() };
+        if (mine) { await api('/reviews/' + mine.id, body, 'PUT'); await done('রিভিউ আপডেট হয়েছে'); }
+        else { await api('/reviews', body); await done('রিভিউয়ের জন্য ধন্যবাদ!'); }
       } catch (er) { toast(er.message); ev.target.disabled = false; }
     };
   });

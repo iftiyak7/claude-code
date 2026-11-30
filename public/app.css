@@ -651,3 +651,8 @@ html, body { overscroll-behavior-y: contain; }
 
 /* Phone numbers: English digits in the Latin face, evenly spaced, so they read and copy cleanly */
 .tel { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums lining-nums; letter-spacing: .02em; white-space: nowrap; font-weight: 700; }
+
+/* Own review: a line with an edit button; the delete button in the edit sheet */
+.myrv { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 0; padding: 10px 12px 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.myrv span { display: inline-flex; align-items: center; gap: 6px; }
+.btn.ghost.danger { color: var(--danger); }

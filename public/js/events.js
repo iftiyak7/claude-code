@@ -83,6 +83,7 @@ export function init() {
     if (ds.reportrv) return reportSheet({ listing: location.hash.split('/')[2], review: ds.reportrv });
     if (ds.reportad) return reportSheet({ classified: ds.reportad });
     if ('writereview' in ds) return reviewSheet(getItem(location.hash.split('/')[2]));
+    if ('editreview' in ds) return S.myReview && reviewSheet(getItem(location.hash.split('/')[2]), S.myReview);
     if (ds.vote) {
       const [rid, up] = ds.vote.split('|');
       try { await api(`/reviews/${rid}/vote`, { up: up === '1' }); toast(T('ধন্যবাদ!')); loadReviews(getItem(location.hash.split('/')[2])); } catch (er) { toast(er.message); }

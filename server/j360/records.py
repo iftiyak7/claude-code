@@ -11,6 +11,8 @@ def review_row(r, include_private=False):
          'text': r['text'], 'photo': r['photo'], 'reply': r['reply'], 'up': r['up'], 'down': r['down'], 't': r['created_at']}
     media = json.loads(r['media']) if 'media' in r.keys() and r['media'] else {}
     d.update(images=media.get('images') or ([r['photo']] if r['photo'] else []), videos=media.get('videos') or [])
+    if 'edited_at' in r.keys() and r['edited_at']:
+        d['edited'] = r['edited_at']
     if include_private:
         d.update(listing=r['listing_id'], hidden=bool(r['hidden']), userId=r['user_id'])
     return d

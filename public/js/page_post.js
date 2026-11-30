@@ -28,7 +28,7 @@ function listingCats(mode) {
 const NAME_EX = {
   emergency: ['কোতোয়ালি থানা', 'Kotwali Police Station'], hospital: ['যশোর ডায়াগনস্টিক সেন্টার', 'Jashore Diagnostic Centre'],
   'hospital|doctor': ['ডা. রহমানের চেম্বার', "Dr Rahman's Chamber"], 'hospital|pharmacy': ['নিউ মেডিসিন কর্নার', 'New Medicine Corner'],
-  restaurant: ['যশোর কাচ্চি ঘর', 'Jashore Kacchi Ghor'], shop: ['রহমান স্টোর', 'Rahman Store'], place: ['চাঁচড়া রাজবাড়ি', 'Chanchra Rajbari'],
+  restaurant: ['যশোর কাচ্চি ঘর', 'Jashore Kacchi Ghor'], natural: ['খাঁটি মধু ঘর', 'Khati Modhu Ghor'], 'natural|gur': ['খাজুরা পাটালি ঘর', 'Khajura Patali Ghor'], shop: ['রহমান স্টোর', 'Rahman Store'], place: ['চাঁচড়া রাজবাড়ি', 'Chanchra Rajbari'],
   religious: ['বায়তুল আমান জামে মসজিদ', 'Baitul Aman Jame Masjid'], hotel: ['হোটেল সিটি প্লাজা', 'Hotel City Plaza'],
   service: ['বিসমিল্লাহ ইলেকট্রিক', 'Bismillah Electric'], 'service|plumber': ['আলম প্লাম্বিং সার্ভিস', 'Alam Plumbing Service'],
   'service|mobile': ['স্মার্ট মোবাইল সার্ভিসিং', 'Smart Mobile Servicing'], 'service|tailor': ['নিউ টেইলার্স', 'New Tailors'],
@@ -109,7 +109,7 @@ export function keywordsFor(value) {
 }
 export { toEnglishName };
 // "Halal" only means something for places that serve food
-export const isFood = value => String(value || '').split('|')[0] === 'restaurant';
+export const isFood = value => ['restaurant', 'natural'].includes(String(value || '').split('|')[0]);
 export function fillForm(f, d) {
   const v = { ...d, features: (d.features || []).join(', '), tags: (d.tags || []).join(', '), open: /^\d/.test(d.hours || '') ? d.hours.split('-')[0] : '', close: /^\d/.test(d.hours || '') ? d.hours.split('-')[1] : '' };
   [...f.elements].forEach(el => { if (el.name && !['checkbox', 'radio', 'file'].includes(el.type) && v[el.name] != null) el.value = String(v[el.name]); });
