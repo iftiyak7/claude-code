@@ -118,6 +118,10 @@ window.I18N_EN = Object.assign(window.I18N_EN || {}, {
   'হোম': 'Home', 'যোগ করুন': 'Add',
   /* ---- rating criteria ---- */
   'পণ্যের খাঁটিত্ব': 'Purity', 'প্যাকেজিং ও ডেলিভারি': 'Packaging & delivery', 'প্রাকৃতিক খাবার': 'Natural Foods',
+  'কোনো ছবি আসেনি — আবার চেষ্টা করুন, বা নিচের বোতাম থেকে ফাইল হিসেবে বাছুন': 'No photo came through. Try again, or pick it as a file with the button below',
+  'ছবি আসেনি? নিচের বোতাম থেকে ফাইল হিসেবে বাছুন': 'Photo did not come through? Pick it as a file with the button below', 'ফাইল থেকে বাছুন': 'Pick from Files',
+  'এই ছবিটি HEIC ফরম্যাটে, যা চলে না — JPG ছবি দিন (বা ছবিটির স্ক্রিনশট দিন)': 'This photo is HEIC, which is not supported. Use a JPG (or a screenshot of it)',
+  'ছবিটি খোলা যায়নি — অন্য একটি ছবি দিন': 'This photo could not be opened. Try another one',
   'রিভিউ সম্পাদনা': 'Edit review', 'পরিবর্তন সংরক্ষণ করুন': 'Save changes', 'রিভিউ মুছে ফেলুন': 'Delete review', 'আপনার রিভিউ মুছে ফেলবেন?': 'Delete your review?',
   'রিভিউ মুছে ফেলা হয়েছে': 'Review deleted', 'রিভিউ আপডেট হয়েছে': 'Review updated', 'আপনার': 'Yours',
   'কাজের মান': 'Quality of work', 'খাবারের মান': 'Food quality', 'তথ্যের স্বচ্ছতা': 'Clear information', 'দাম': 'Price', 'দাম অনুযায়ী মান': 'Value for money',

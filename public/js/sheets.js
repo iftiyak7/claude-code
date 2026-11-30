@@ -5,7 +5,7 @@ import { empty } from './components.js';
 import { catName, catOf, isTown, nameOf, townGroups } from './data.js';
 import { doLocate, go, render } from './router.js';
 import { norm } from './search.js';
-import { MULTI, T, api, areaName, compress, esc, fmtDate, loc, ls, money, num, toast, upload } from './util.js';
+import { APP_UA, MULTI, T, api, areaName, fileKind, prepImage, esc, fmtDate, loc, ls, money, num, toast, upload } from './util.js';
 
 /* ---------------- sheets ---------------- */
 function openSheet(html, mount) {
@@ -123,9 +123,11 @@ export const ctxbar = (shown, total, nearMode) => {
 const SHEET_MEDIA = { images: 5, videos: 1 };
 function sheetMedia(sh, start = {}) {
   const box = sh.querySelector('[data-smedia]'), got = { images: [], videos: [] };
-  let busy = 0;
+  let busy = 0, picking = 0;
   if (!box) return { get: () => got, busy: () => false };
-  const add = box.querySelector('label');
+  const add = box.querySelector('label'), stat = sh.querySelector('[data-mstat]');
+  // a message that stays on screen (a toast is easy to miss while the keyboard or the picker is closing)
+  const say = (msg, files) => { stat.hidden = !msg; stat.querySelector('span').textContent = msg || ''; stat.querySelector('[data-mfile]').hidden = !files; };
   const removable = (tile, kind, slot) => {
     const x = document.createElement('button'); x.type = 'button'; x.innerHTML = icon('x', 14); x.setAttribute('aria-label', T('সরান'));
     x.onclick = () => { got[kind] = got[kind].filter(v => v !== slot); tile.remove(); };
@@ -137,11 +139,15 @@ function sheetMedia(sh, start = {}) {
     tile.innerHTML = kind === 'images' ? `<img src="${esc(url)}" alt="">` : `<video src="${esc(url)}" muted playsinline preload="metadata"></video><span class="vtag">${icon('video', 13)}</span>`;
     box.insertBefore(tile, add); got[kind].push(slot); removable(tile, kind, slot);
   }
-  box.querySelector('input').onchange = async e => {
-    for (const file of [...e.target.files]) {
-      const kind = file.type.startsWith('video/') ? 'videos' : file.type.startsWith('image/') ? 'images' : null;
-      if (!kind) { toast(T('শুধু ছবি বা ভিডিও দেওয়া যায়')); continue; }
-      if (got[kind].length >= SHEET_MEDIA[kind]) { toast(T(kind === 'images' ? 'সর্বোচ্চ {n}টি ছবি' : 'সর্বোচ্চ {n}টি ভিডিও', { n: num(SHEET_MEDIA[kind]) })); continue; }
+  const take = async files => {
+    picking = 0;
+    if (!files.length) return say(T('কোনো ছবি আসেনি — আবার চেষ্টা করুন, বা নিচের বোতাম থেকে ফাইল হিসেবে বাছুন'), true);
+    say('');
+    for (const file of files) {
+      const kind = fileKind(file);
+      if (!kind) { say(T('শুধু ছবি বা ভিডিও দেওয়া যায়')); continue; }
+      if (got[kind].length >= SHEET_MEDIA[kind]) { say(T(kind === 'images' ? 'সর্বোচ্চ {n}টি ছবি' : 'সর্বোচ্চ {n}টি ভিডিও', { n: num(SHEET_MEDIA[kind]) })); continue; }
+      if (kind === 'videos' && file.size > 60 * 1048576) { say(T('ভিডিও সর্বোচ্চ ৬০ MB')); continue; }
       const tile = document.createElement('div');
       tile.className = 'ph';
       tile.innerHTML = kind === 'images' ? `<img src="${URL.createObjectURL(file)}" alt="">` : `<video src="${URL.createObjectURL(file)}" muted playsinline></video><span class="vtag">${icon('video', 13)}</span>`;
@@ -149,20 +155,29 @@ function sheetMedia(sh, start = {}) {
       box.insertBefore(tile, add);
       const slot = { url: null }; got[kind].push(slot); busy++;
       try {
-        const blob = kind === 'images' ? await compress(file, 1600, .8) : file;
-        const r = await upload(blob, kind === 'images' ? 'image/jpeg' : file.type || 'video/mp4', pct => { tile.querySelector('.prog i').style.width = pct + '%'; });
+        const p = kind === 'images' ? await prepImage(file) : { blob: file, type: file.type || 'video/mp4' };
+        const r = await upload(p.blob, p.type, pct => { tile.querySelector('.prog i').style.width = pct + '%'; });
         slot.url = r.url; tile.querySelector('.prog').remove();
         removable(tile, kind, slot);
-      } catch (er) { toast(er.message); got[kind] = got[kind].filter(v => v !== slot); tile.remove(); }
+      } catch (er) { say(er.message); got[kind] = got[kind].filter(v => v !== slot); tile.remove(); }
       busy--;
     }
-    e.target.value = '';
   };
+  sh.querySelectorAll('[data-smedia] input, [data-mfile] input').forEach(inp => {
+    inp.addEventListener('click', () => { picking = Date.now(); });
+    inp.addEventListener('change', e => { const files = [...e.target.files]; e.target.value = ''; take(files); });
+  });
+  // Some phone galleries return to the app without handing the photo over; then no "change" comes. Say so, and offer Files.
+  const back = () => { if (!picking || document.hidden) return; const t = picking;
+    setTimeout(() => { if (picking === t && Date.now() - t > 1500 && sh.isConnected) { picking = 0; if (APP_UA) say(T('ছবি আসেনি? নিচের বোতাম থেকে ফাইল হিসেবে বাছুন'), true); } }, 1200); };
+  document.addEventListener('visibilitychange', back); window.addEventListener('focus', back);
   return { get: () => ({ images: got.images.map(v => v.url).filter(Boolean), videos: got.videos.map(v => v.url).filter(Boolean) }), busy: () => busy > 0 };
 }
 const mediaField = label => S.ME ? `<div class="field"><span>${T(label)}</span><div class="photos" data-smedia>
-    <label>${icon('camera', 22)}<input type="file" accept="image/*,video/*" ${MULTI}></label></div>
-    <em>${T('সর্বোচ্চ {a}টি ছবি ও {b}টি ভিডিও', { a: num(SHEET_MEDIA.images), b: num(SHEET_MEDIA.videos) })}</em></div>`
+    <label>${icon('camera', 22)}<input type="file" accept="${APP_UA && !MULTI ? 'image/*' : 'image/*,video/*'}" ${MULTI}></label></div>
+    <em>${T('সর্বোচ্চ {a}টি ছবি ও {b}টি ভিডিও', { a: num(SHEET_MEDIA.images), b: num(SHEET_MEDIA.videos) })}</em>
+    <div class="mstat" data-mstat hidden>${icon('alert', 16)}<span></span>
+      <label class="btn sm ghost" data-mfile hidden>${icon('doc', 15)}${T('ফাইল থেকে বাছুন')}<input type="file" accept="*/*"></label></div></div>`
   : `<p class="muted" style="font-size:12.5px;margin:0">${T('ছবি বা ভিডিও দিতে')} <a href="#/login?next=${encodeURIComponent(location.hash.slice(1) || '/')}" style="color:var(--brand);font-weight:600">${T('লগইন করুন')}</a></p>`;
 
 export function reportSheet(target) {
@@ -196,7 +211,7 @@ export function reviewSheet(it, mine = null) {
     ${it.cat === 'hospital' ? `<div class="note warn">${icon('info', 16)}<span>${T('রোগীর ব্যক্তিগত তথ্য লিখবেন না। চিকিৎসক সম্পর্কে অভিযোগ বিশেষ মডারেশনে যায়।')}</span></div>` : ''}
     <p class="muted" style="font-size:12.5px;margin:0">${T('রিভিউতে আপনার নাম দেখাবে: {name}', { name: esc(S.ME.name) })}</p>
     <button class="btn block" data-submit>${T(mine ? 'পরিবর্তন সংরক্ষণ করুন' : 'রিভিউ জমা দিন')}</button>
-    ${mine ? `<button class="btn block ghost danger" data-delrv>${icon('trash', 18)}${T('রিভিউ মুছে ফেলুন')}</button>` : ''}</div>`, sh => {
+    ${mine ? `<button class="btn block ghost delrv" data-delrv>${icon('trash', 18)}${T('রিভিউ মুছে ফেলুন')}</button>` : ''}</div>`, sh => {
     const media = sheetMedia(sh, mine || {});
     const done = async msg => { closeSheet(); toast(T(msg)); await refresh(); render(); };
     if (mine) sh.querySelector('[data-delrv]').onclick = async ev => {

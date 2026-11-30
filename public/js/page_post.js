@@ -9,7 +9,7 @@ import { pages } from './pages.js';
 import { norm, subWords } from './search.js';
 import { toEnglishName } from './translit.js';
 import { go, render } from './router.js';
-import { APP_UA, LANG, LOGO, MULTI, NO_PAY, T, api, app, areaName, compress, esc, fmtDate, loc, ls, money, num, phoneNo, toLatin, toast, upload } from './util.js';
+import { APP_UA, LANG, LOGO, MULTI, NO_PAY, T, api, app, areaName, prepImage, esc, fmtDate, loc, ls, money, num, phoneNo, toLatin, toast, upload } from './util.js';
 
 const planName = pl => LANG() === 'en' ? pl.en || pl.bn : pl.bn;
 const planCards = sel => `<div class="plans">${(S.D.plans || []).map(pl => `<label class="plan ${sel === pl.id ? 'on' : ''}"><input type="radio" name="plan" value="${esc(pl.id)}" ${sel === pl.id ? 'checked' : ''}>
@@ -88,8 +88,8 @@ async function addMedia(kind, files) {
   MEDIA[kind].push(...list); drawMedia();
   for (const m of list) {
     try {
-      const blob = kind === 'images' ? await compress(m.file) : m.file;
-      const r = await upload(blob, kind === 'images' ? 'image/jpeg' : (m.file.type || 'video/mp4'), pct => {
+      const p = kind === 'images' ? await prepImage(m.file) : { blob: m.file, type: m.file.type || 'video/mp4' };
+      const r = await upload(p.blob, p.type, pct => {
         m.progress = pct; const i = MEDIA[kind].indexOf(m);
         const bar = i >= 0 && app.querySelectorAll(`[data-media="${kind}"] .ph`)[i]?.querySelector('.prog i'); if (bar) bar.style.width = pct + '%';
       });

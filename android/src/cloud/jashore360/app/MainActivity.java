@@ -195,10 +195,16 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
                 try {
-                    startActivityForResult(params.createIntent(), REQ_FILE);
+                    startActivityForResult(pickerIntent(params), REQ_FILE);
                 } catch (ActivityNotFoundException e) {
-                    fileCallback = null;
-                    return false;
+                    try {                                    // no photo picker on this phone: the usual file screen
+                        Intent i = params.createIntent();
+                        if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        startActivityForResult(i, REQ_FILE);
+                    } catch (ActivityNotFoundException e2) {
+                        fileCallback = null;
+                        return false;
+                    }
                 }
                 return true;
             }
@@ -523,6 +529,32 @@ public class MainActivity extends Activity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    // Photos and videos go through Android's own photo picker where there is one (it always hands the files back, unlike
+    // some phone galleries); anything else, or an older phone, gets the usual "open a file" screen.
+    private Intent pickerIntent(WebChromeClient.FileChooserParams params) {
+        boolean multiple = params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+        boolean images = false, videos = false, other = false;
+        String[] accept = params.getAcceptTypes();
+        for (String group : accept == null ? new String[0] : accept) {
+            for (String t : group.split(",")) {
+                t = t.trim().toLowerCase();
+                if (t.isEmpty()) continue;
+                if (t.startsWith("image/")) images = true;
+                else if (t.startsWith("video/")) videos = true;
+                else other = true;
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33 && (images || videos) && !other) {
+            Intent pick = new Intent("android.provider.action.PICK_IMAGES");
+            if (images != videos) pick.setType(images ? "image/*" : "video/*");
+            if (multiple) pick.putExtra("android.provider.extra.PICK_IMAGES_MAX", 5);
+            return pick;
+        }
+        Intent i = params.createIntent();
+        if (multiple) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        return i;
     }
 
     @Override

@@ -65,6 +65,21 @@ export function compress(file, max = 1600, q = .82) {
     img.src = url;
   });
 }
+// What a picked file is. Some phone galleries hand over files without a type, so the name's extension decides then.
+const EXT = { jpg: 'image', jpeg: 'image', png: 'image', webp: 'image', gif: 'image', heic: 'image', heif: 'image', bmp: 'image',
+  mp4: 'video', mov: 'video', webm: 'video', '3gp': 'video', mkv: 'video', m4v: 'video' };
+export const fileExt = f => (String(f?.name || '').match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
+export const fileKind = f => (f?.type || '').startsWith('image/') ? 'images' : (f?.type || '').startsWith('video/') ? 'videos'
+  : EXT[fileExt(f)] === 'image' ? 'images' : EXT[fileExt(f)] === 'video' ? 'videos' : f?.type ? null : 'images';   // no type, no extension: try it as a photo
+// A photo made smaller for upload; if the phone cannot redraw it but it is already a JPG/PNG/WebP, the original is sent as it is.
+export async function prepImage(f) {
+  try { return { blob: await compress(f, 1600, .8), type: 'image/jpeg' }; } catch (er) {
+    const ext = fileExt(f), t = f.type || (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ['jpg', 'jpeg'].includes(ext) ? 'image/jpeg' : '');
+    if (/^image\/(jpeg|png|webp)$/.test(t) && f.size <= 8 * 1048576) return { blob: f, type: t };
+    throw new Error(/^(heic|heif)$/.test(ext) || /hei[cf]/.test(f.type) ? T('এই ছবিটি HEIC ফরম্যাটে, যা চলে না — JPG ছবি দিন (বা ছবিটির স্ক্রিনশট দিন)')
+      : T('ছবিটি খোলা যায়নি — অন্য একটি ছবি দিন'));
+  }
+}
 export function upload(blob, type, onprogress) {
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest();
