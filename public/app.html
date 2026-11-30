@@ -20,7 +20,17 @@
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-  <main id="app"><div class="boot"><div class="spinner"></div></div></main>
+  <!-- What shows the moment the app opens, shaped like the home page, until the real page replaces it (no spinner, no blank screen) -->
+  <main id="app"><div class="skel" aria-hidden="true">
+    <div class="homebar"><i class="sk sq"></i><div class="sk-lines"><i class="sk" style="width:70px;height:10px"></i><i class="sk" style="width:110px;height:15px"></i></div><i class="sk sq" style="margin-left:auto"></i><i class="sk sq"></i></div>
+    <div class="sk-head"><i class="sk" style="width:88%"></i><i class="sk" style="width:42%"></i></div>
+    <div class="searchrow"><i class="sk" style="flex:1;height:54px;border-radius:16px"></i><i class="sk" style="width:54px;height:54px;border-radius:16px"></i></div>
+    <i class="sk sk-banner"></i>
+    <div class="sk-card"><div class="sk-row"><i class="sk sq"></i><div class="sk-lines" style="flex:1"><i class="sk" style="width:60%;height:15px"></i><i class="sk" style="width:85%;height:10px"></i></div><i class="sk" style="width:86px;height:44px;border-radius:14px"></i></div>
+      <div class="sk-row sk-labeled" style="margin-top:18px"><b><i class="sk sk-tile"></i><i class="sk"></i></b><b><i class="sk sk-tile"></i><i class="sk"></i></b><b><i class="sk sk-tile"></i><i class="sk"></i></b><b><i class="sk sk-tile"></i><i class="sk"></i></b><b><i class="sk sk-tile"></i><i class="sk"></i></b></div></div>
+    <i class="sk" style="width:96px;height:18px;margin-top:30px"></i>
+    <div class="sk-row sk-labeled" style="margin-top:16px"><b><i class="sk sk-cat"></i><i class="sk"></i></b><b><i class="sk sk-cat"></i><i class="sk"></i></b><b><i class="sk sk-cat"></i><i class="sk"></i></b><b><i class="sk sk-cat"></i><i class="sk"></i></b><b><i class="sk sk-cat"></i><i class="sk"></i></b></div>
+  </div></main>
   <nav class="fnav" id="fnav" aria-label="মূল নেভিগেশন">
     <a href="/app/#/" data-nav="home" data-label="হোম" aria-label="হোম"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <a href="/app/#/explore" data-nav="explore" data-label="এক্সপ্লোর" aria-label="এক্সপ্লোর"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></a>

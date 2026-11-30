@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         bar.setIndeterminate(false);
+        bar.setVisibility(View.GONE);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#0e9f6e")));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, dp(3));
         lp.gravity = Gravity.TOP;
@@ -186,8 +187,9 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int p) {
+                // While the app opens, the page's own skeleton shows the wait; a web-style loading line would only add to it.
                 bar.setProgress(p);
-                bar.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
+                bar.setVisibility(p >= 100 || !shown ? View.GONE : View.VISIBLE);
             }
 
             @Override
