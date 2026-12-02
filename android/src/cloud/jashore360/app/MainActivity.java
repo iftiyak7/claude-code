@@ -7,10 +7,7 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkInfo;
@@ -77,8 +74,6 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private boolean shown;
-    private View skeleton;             // the home page's shape, drawn by the app itself until the page has painted
-    private ObjectAnimator pulse;
     private boolean failed;
     private volatile boolean forceOffline;   // the server could not be reached although the phone has a network
     private volatile boolean syncing;
@@ -103,9 +98,6 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, dp(3));
         lp.gravity = Gravity.TOP;
         root.addView(bar, lp);
-
-        skeleton = buildSkeleton();
-        root.addView(skeleton, new FrameLayout.LayoutParams(-1, -1));
 
         offline = buildOffline();
         offline.setVisibility(View.GONE);
@@ -165,14 +157,14 @@ public class MainActivity extends Activity {
             // Show the page as soon as its first frame is drawn, not after every image and font has loaded.
             @Override
             public void onPageCommitVisible(WebView view, String url) {
-                if (!failed && !shown) showPage();
+                if (!failed && !shown) { shown = true; web.setVisibility(View.VISIBLE); }
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (failed) return;
                 if (!offline()) syncCopy();
-                if (!shown) showPage();
+                if (!shown) { shown = true; web.setVisibility(View.VISIBLE); }
                 CookieManager.getInstance().flush();
             }
 
@@ -186,7 +178,6 @@ public class MainActivity extends Activity {
                     return;
                 }
                 failed = true;
-                hideSkeleton();
                 offline.setVisibility(View.VISIBLE);
                 web.setVisibility(View.INVISIBLE);
                 shown = false;
@@ -612,154 +603,6 @@ public class MainActivity extends Activity {
      * Android 15+ draws every app edge to edge (behind the status and navigation bars). The page is kept clear of the bars,
      * the screen cutout and the keyboard by padding it by their size; the dark background shows in the bar areas, as before.
      */
-    private void showPage() {
-        shown = true;
-        web.setVisibility(View.VISIBLE);
-        hideSkeleton();
-    }
-
-    private void hideSkeleton() {
-        if (skeleton == null) return;
-        final View sk = skeleton;
-        skeleton = null;
-        if (pulse != null) pulse.cancel();
-        sk.animate().alpha(0f).setDuration(160).withEndAction(new Runnable() {
-            @Override
-            public void run() { sk.setVisibility(View.GONE); }
-        });
-    }
-
-    /*
-     * Skeleton: the home page's layout (top bar, headline, search, banner, emergency card, categories) as soft blocks
-     * that gently pulse, shown from the very first frame while the page itself is still loading. The page then paints the
-     * same shapes (app.html) and its content replaces them, so nothing jumps. Sizes are the page's own, in dp = CSS px.
-     */
-    private View buildSkeleton() {
-        final int bg = Color.parseColor("#0b1220"), blk = Color.parseColor("#1a2538"), card = Color.parseColor("#131c2d");
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(20), dp(16), dp(20), 0);
-        col.setBackgroundColor(bg);
-
-        LinearLayout top = hrow();
-        top.addView(sk(blk, 14), box(44, 44));
-        LinearLayout lines = vcol();
-        lines.addView(sk(blk, 8), box(70, 10));
-        lines.addView(sk(blk, 8), gapTop(box(110, 15), 7));
-        top.addView(lines, gapLeft(new LinearLayout.LayoutParams(-2, -2), 12));
-        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        top.addView(sk(blk, 14), box(44, 44));
-        top.addView(sk(blk, 14), gapLeft(box(44, 44), 12));
-        col.addView(top, new LinearLayout.LayoutParams(-1, -2));
-
-        col.addView(part(blk, 26, .88f, 10), gapTop(new LinearLayout.LayoutParams(-1, dp(26)), 28));
-        col.addView(part(blk, 26, .42f, 10), gapTop(new LinearLayout.LayoutParams(-1, dp(26)), 10));
-
-        LinearLayout search = hrow();
-        search.addView(sk(blk, 16), new LinearLayout.LayoutParams(0, dp(54), 1f));
-        search.addView(sk(blk, 16), gapLeft(box(54, 54), 10));
-        col.addView(search, gapTop(new LinearLayout.LayoutParams(-1, -2), 22));
-
-        View banner = new View(this) {                       // 12:5, like the page's banners
-            @Override
-            protected void onMeasure(int w, int h) {
-                int width = MeasureSpec.getSize(w);
-                setMeasuredDimension(width, width * 5 / 12);
-            }
-        };
-        banner.setBackground(round(blk, 22, 0));
-        col.addView(banner, gapTop(new LinearLayout.LayoutParams(-1, -2), 20));
-
-        LinearLayout em = vcol();
-        em.setPadding(dp(16), dp(16), dp(16), dp(16));
-        em.setBackground(round(card, 22, Color.parseColor("#233047")));
-        LinearLayout r1 = hrow();
-        r1.addView(sk(bg, 14), box(44, 44));
-        LinearLayout l2 = vcol();
-        l2.addView(part(bg, 15, .6f, 8), new LinearLayout.LayoutParams(-1, dp(15)));
-        l2.addView(part(bg, 10, .85f, 8), gapTop(new LinearLayout.LayoutParams(-1, dp(10)), 8));
-        r1.addView(l2, gapLeft(new LinearLayout.LayoutParams(0, -2, 1f), 12));
-        r1.addView(sk(bg, 14), gapLeft(box(86, 44), 12));
-        em.addView(r1, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout tiles = hrow();
-        for (int i = 0; i < 5; i++) {
-            LinearLayout t = vcol();
-            t.setGravity(Gravity.CENTER_HORIZONTAL);
-            t.addView(sk(bg, 14), new LinearLayout.LayoutParams(-1, dp(56)));
-            t.addView(sk(bg, 4), gapTop(new LinearLayout.LayoutParams(dp(40), dp(8)), 8));
-            tiles.addView(t, gapLeft(new LinearLayout.LayoutParams(0, -2, 1f), i == 0 ? 0 : 12));
-        }
-        em.addView(tiles, gapTop(new LinearLayout.LayoutParams(-1, -2), 18));
-        col.addView(em, gapTop(new LinearLayout.LayoutParams(-1, -2), 36));
-
-        col.addView(sk(blk, 8), gapTop(box(96, 18), 30));
-        LinearLayout cats = hrow();
-        for (int i = 0; i < 6; i++) {
-            LinearLayout t = vcol();
-            t.setGravity(Gravity.CENTER_HORIZONTAL);
-            t.addView(sk(blk, 18), box(64, 64));
-            t.addView(sk(blk, 4), gapTop(box(44, 8), 8));
-            cats.addView(t, gapLeft(new LinearLayout.LayoutParams(-2, -2), i == 0 ? 0 : 14));
-        }
-        col.addView(cats, gapTop(new LinearLayout.LayoutParams(-1, -2), 16));
-
-        pulse = ObjectAnimator.ofFloat(col, "alpha", 1f, .6f);
-        pulse.setDuration(750);
-        pulse.setRepeatCount(ValueAnimator.INFINITE);
-        pulse.setRepeatMode(ValueAnimator.REVERSE);
-        pulse.start();
-        return col;
-    }
-
-    private GradientDrawable round(int color, int radius, int stroke) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(dp(radius));
-        if (stroke != 0) g.setStroke(dp(1), stroke);
-        return g;
-    }
-
-    private View sk(int color, int radius) {
-        View v = new View(this);
-        v.setBackground(round(color, radius, 0));
-        return v;
-    }
-
-    // a bar a given share of the row wide
-    private View part(int color, int h, float share, int radius) {
-        LinearLayout row = hrow();
-        row.addView(sk(color, radius), new LinearLayout.LayoutParams(0, dp(h), share));
-        row.addView(new View(this), new LinearLayout.LayoutParams(0, dp(h), 1f - share));
-        return row;
-    }
-
-    private LinearLayout hrow() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.HORIZONTAL);
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        return l;
-    }
-
-    private LinearLayout vcol() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        return l;
-    }
-
-    private LinearLayout.LayoutParams box(int w, int h) {
-        return new LinearLayout.LayoutParams(dp(w), dp(h));
-    }
-
-    private LinearLayout.LayoutParams gapTop(LinearLayout.LayoutParams p, int top) {
-        p.topMargin = dp(top);
-        return p;
-    }
-
-    private LinearLayout.LayoutParams gapLeft(LinearLayout.LayoutParams p, int left) {
-        p.leftMargin = dp(left);
-        return p;
-    }
-
     private void fitSystemBars(View root) {
         if (Build.VERSION.SDK_INT < 35) return;               // older Android lays the page out below the bars itself
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
