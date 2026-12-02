@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   waterReminder: { ...noReminder(), mode: 'interval', intervalMinutes: 120, windowStart: '08:00', windowEnd: '22:00' },
   calcMethod: 'Karachi',
   madhab: 'hanafi',
+  prayerAdjust: {},
   appLock: false,
   haptics: true,
   onboarded: false,

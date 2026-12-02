@@ -139,6 +139,8 @@ export default function RootLayout() {
             <Stack.Screen name="adhkar/[cat]" />
             <Stack.Screen name="qibla" />
             <Stack.Screen name="stats" />
+            <Stack.Screen name="location" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="prayer-times" />
           </Stack>
         </LockGate>
         <ToastHost />

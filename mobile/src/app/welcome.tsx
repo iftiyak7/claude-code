@@ -3,7 +3,6 @@
  * to track → reminder permissions. Everything is pre-filled with good
  * defaults, so a brand-new user can just keep tapping "পরের ধাপ".
  */
-import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +10,8 @@ import Animated, { FadeIn, FadeInRight, useAnimatedStyle, withTiming, ZoomIn } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TEMPLATES } from '@/domain/templates';
 import { applyTemplate } from '@/features/templates';
+import { locateMe } from '@/features/location';
+import { areaLabel } from '@/geo/places';
 import { useNum, useT } from '@/i18n';
 import { getSetupStatus, requestSetupItem, SETUP_ITEMS, type SetupItem, type SetupStatus } from '@/permissions/reminderSetup';
 import { useData } from '@/store/data';
@@ -76,26 +77,13 @@ export default function Welcome() {
   }, [step]);
 
   const loc = settings.location;
-  const cityLabel = loc?.label;
+  const cityLabel = areaLabel(loc, lang);
 
   const useGps = async () => {
     setLocBusy(true);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      let label: string | undefined;
-      try {
-        const [p] = await Location.reverseGeocodeAsync(pos.coords);
-        label = p?.city ?? p?.subregion ?? p?.region ?? undefined;
-      } catch {
-        /* offline */
-      }
-      update({ location: { lat: pos.coords.latitude, lng: pos.coords.longitude, label: label ?? w.myLocation } });
-      haptic.success();
-    } finally {
-      setLocBusy(false);
-    }
+    const r = await locateMe();
+    setLocBusy(false);
+    if (r === 'ok') haptic.success();
   };
 
   const finish = () => {
@@ -154,11 +142,12 @@ export default function Welcome() {
                   <Chip
                     key={c.en}
                     label={c[lang]}
-                    active={cityLabel === c.bn || cityLabel === c.en}
-                    onPress={() => update({ location: { lat: c.lat, lng: c.lng, label: c[lang] } })}
+                    active={!!loc && Math.abs(loc.lat - c.lat) < 1e-3 && Math.abs(loc.lng - c.lng) < 1e-3}
+                    onPress={() => update({ location: { lat: c.lat, lng: c.lng, label: c.en, labelBn: c.bn } })}
                   />
                 ))}
               </View>
+              <Button kind="ghost" icon="map-outline" label={tr.area.title} onPress={() => router.push('/location')} style={{ marginTop: 12 }} />
               {cityLabel ? (
                 <Animated.View entering={FadeIn} style={[styles.note, { backgroundColor: t.successSoft }]}>
                   <Ionicons name="checkmark-circle" size={18} color={t.success} />

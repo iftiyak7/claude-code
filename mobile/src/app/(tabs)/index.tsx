@@ -3,13 +3,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { currentPrayer, nextPrayer } from '@/domain/prayer';
+import { activeWindow, currentPrayer, nextPrayer } from '@/domain/prayer';
 import { amalDueOn, dayStats, medicineDueOn } from '@/domain/progress';
 import type { Amal, PrayerName } from '@/domain/types';
 import { AmalCard } from '@/features/AmalCard';
 import { BannerSlider } from '@/features/BannerSlider';
 import { formatClock, formatCountdown, gregorianDate, hijriDate, useNow, usePrayerTimes, useToday } from '@/features/hooks';
 import { PrayerStrip } from '@/features/PrayerStrip';
+import { areaLabel } from '@/geo/places';
 import { useNum, useT } from '@/i18n';
 import { SURAHS } from '@/quran/data';
 import { unreadCount, useInbox } from '@/notifications/announcements';
@@ -47,7 +48,7 @@ export default function Today() {
   const lang = settings.language;
   const now = useNow(15_000);
   const date = useToday();
-  const { today: times, tomorrow } = usePrayerTimes(date);
+  const { today: times, tomorrow, yesterday } = usePrayerTimes(date);
   const amals = useLive('amals');
   const meds = useLive('medicines');
   const tasks = useLive('tasks');
@@ -77,6 +78,7 @@ export default function Today() {
   const stats = useMemo(() => dayStats(date, amals, meds, tasks, logs, settings.waterGoalMl), [date, amals, meds, tasks, logs, settings.waterGoalMl]);
   const next = nextPrayer(times, tomorrow.fajr, now);
   const cur = currentPrayer(times, now);
+  const win = activeWindow(times, yesterday, now);
   const todayTasks = tasks.filter((x) => !x.done && x.date && x.date <= date).slice(0, 3);
   const medsDue = meds.filter((m) => medicineDueOn(m, date));
   const medDoses = medsDue.reduce((s, m) => s + m.times.length, 0);
@@ -136,10 +138,28 @@ export default function Today() {
                   <MosqueScene night={night} width={150} />
                 </View>
               </Row>
-              <Text style={[font.tiny, { color: t.muted, marginTop: 12, marginBottom: 14, fontWeight: '500' }]}>
+              {win && (
+                <Text style={[font.small, { color: t.text, marginTop: 10, fontWeight: '600' }]}>
+                  {tr.ptimes.now}: {tr.prayer[win.name]} · {tr.ptimes.end} {n(formatClock(win.end, lang))}
+                </Text>
+              )}
+              <Text style={[font.tiny, { color: t.muted, marginTop: 8, marginBottom: 10, fontWeight: '500' }]}>
                 {gregorianDate(now, lang)}
                 {hijri ? `  ·  ${hijri}` : ''}
               </Text>
+              <View style={styles.areaRow}>
+                <PressableScale onPress={() => router.push('/location')} scaleTo={0.95} style={[styles.areaChip, { backgroundColor: settings.location ? t.surface2 : t.goldSoft }]}>
+                  <Ionicons name="location" size={14} color={settings.location ? t.primary : t.gold} />
+                  <Text style={[font.tiny, { color: t.text, fontWeight: '600', flexShrink: 1 }]} numberOfLines={1}>
+                    {areaLabel(settings.location, lang) ?? tr.area.choose}
+                  </Text>
+                </PressableScale>
+                <PressableScale onPress={() => router.push('/prayer-times')} scaleTo={0.95} style={[styles.areaChip, { backgroundColor: t.primarySoft }]}>
+                  <Ionicons name="time-outline" size={14} color={t.primaryDeep} />
+                  <Text style={[font.tiny, { color: t.primaryDeep, fontWeight: '700' }]}>{tr.ptimes.title}</Text>
+                  <Ionicons name="chevron-forward" size={13} color={t.primaryDeep} />
+                </PressableScale>
+              </View>
               <PrayerStrip date={date} times={times} salah={salah} current={cur} />
               <PressableScale onPress={() => router.push('/qibla')} scaleTo={0.97} style={[styles.sunRow, { backgroundColor: t.surface2 }]}>
                 <Row gap={6}>
@@ -343,6 +363,8 @@ function HealthCard(p: {
 }
 
 const styles = StyleSheet.create({
+  areaRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  areaChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, flexShrink: 1 },
   deenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
   deenTileWrap: { width: '47.5%', flexGrow: 1 },
   deenTile: { borderRadius: radius.lg, padding: 16 },

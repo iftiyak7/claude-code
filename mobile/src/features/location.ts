@@ -5,6 +5,7 @@
  * qibla) is calculated on the device.
  */
 import * as Location from 'expo-location';
+import { nearestPlace } from '@/geo/places';
 import { useData } from '@/store/data';
 
 export type LocateResult = 'ok' | 'denied' | 'failed';
@@ -24,7 +25,16 @@ export async function locateMe(): Promise<LocateResult> {
     } catch {
       /* offline — keep coordinates only */
     }
-    useData.getState().updateSettings({ location: { lat: pos.coords.latitude, lng: pos.coords.longitude, label } });
+    // name the spot in Bangla from the offline list (nearest upazila / district)
+    const near = nearestPlace(pos.coords.latitude, pos.coords.longitude);
+    useData.getState().updateSettings({
+      location: {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        label: label ?? (near ? (near.t === 'u' ? `${near.en}, ${near.den}` : near.en) : undefined),
+        labelBn: near ? (near.t === 'u' ? `${near.bn}, ${near.dbn}` : near.bn) : label,
+      },
+    });
     return 'ok';
   } catch {
     return 'failed';

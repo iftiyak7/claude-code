@@ -4,20 +4,20 @@
  * (magnetometer) drives the dial; GPS sets the location without a network.
  */
 import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { addDays } from '@/domain/dates';
 import { DEFAULT_LOCATION, distanceToKaabaKm, prayerTimesFor, qiblaDirection } from '@/domain/prayer';
-import { locateMe } from '@/features/location';
+import { areaLabel } from '@/geo/places';
 import { formatClock, useNow, useToday } from '@/features/hooks';
 import { useNum, useT } from '@/i18n';
 import { useSettings } from '@/store/hooks';
 import { Button, Card, Ionicons, Row, Screen, type IconName } from '@/ui/components';
 import { haptic } from '@/ui/haptics';
 import { Text } from '@/ui/Text';
-import { toast } from '@/ui/toast';
 import { font, radius, useTheme } from '@/ui/theme';
 
 const DIAL = 290;
@@ -65,7 +65,6 @@ export default function QiblaScreen() {
   const date = useToday();
   const now = useNow(30_000);
   const { heading, accuracy } = useHeading();
-  const [busy, setBusy] = useState(false);
 
   const qibla = useMemo(() => qiblaDirection(s), [s]);
   const km = useMemo(() => distanceToKaabaKm(s), [s]);
@@ -101,16 +100,6 @@ export default function QiblaScreen() {
   const nextSun = isDay ? { label: tr.qibla.sunsetIn, at: sun.sunset } : { label: tr.qibla.sunriseIn, at: now < sun.sunrise ? sun.sunrise : sunTomorrow.sunrise };
   const mins = Math.max(0, Math.round((nextSun.at.getTime() - now.getTime()) / 60_000));
 
-  const relocate = async () => {
-    setBusy(true);
-    const r = await locateMe();
-    setBusy(false);
-    if (r === 'ok') {
-      haptic.success();
-      toast(tr.qibla.updated, 'location');
-    } else toast(r === 'denied' ? tr.qibla.denied : tr.qibla.failed, 'alert-circle-outline');
-  };
-
   const cardinal = [tr.qibla.n, tr.qibla.e, tr.qibla.s, tr.qibla.w];
 
   return (
@@ -123,11 +112,11 @@ export default function QiblaScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[font.body, { color: t.text, fontWeight: '600' }]} numberOfLines={1}>
-              {s.location ? (loc.label ?? `${n(loc.lat.toFixed(3))}, ${n(loc.lng.toFixed(3))}`) : tr.qibla.defaultLoc}
+              {s.location ? (areaLabel(s.location, lang) ?? `${n(loc.lat.toFixed(3))}, ${n(loc.lng.toFixed(3))}`) : tr.qibla.defaultLoc}
             </Text>
             <Text style={[font.tiny, { color: t.muted, fontWeight: '500' }]}>{tr.qibla.offlineNote}</Text>
           </View>
-          {Platform.OS !== 'web' && <Button small kind="soft" icon="locate" label={busy ? '…' : tr.qibla.setLoc} onPress={relocate} disabled={busy} />}
+          <Button small kind="soft" icon="locate" label={tr.qibla.setLoc} onPress={() => router.push('/location')} />
         </Card>
       </Animated.View>
 

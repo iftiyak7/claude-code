@@ -7,6 +7,7 @@ import { DEFAULT_LOCATION } from '@/domain/prayer';
 import type { Settings } from '@/domain/types';
 import { FormCard } from '@/features/forms';
 import { locateMe } from '@/features/location';
+import { areaLabel } from '@/geo/places';
 import { useNum, useT } from '@/i18n';
 import { router } from 'expo-router';
 import { authenticate, canUseBiometrics } from '@/security/LockGate';
@@ -68,17 +69,35 @@ export default function SettingsScreen() {
       <FormCard label={tr.location}>
         <Row gap={10}>
           <IconBadge icon="location" color={t.primary} bg={t.primarySoft} size={36} />
-          <Text style={[font.body, { color: t.text, fontWeight: '600' }]}>{loc.label ?? `${n(loc.lat.toFixed(3))}, ${n(loc.lng.toFixed(3))}`}</Text>
+          <Text style={[font.body, { color: t.text, fontWeight: '600', flex: 1 }]}>
+            {areaLabel(s.location, s.language) ?? (s.location ? `${n(loc.lat.toFixed(3))}, ${n(loc.lng.toFixed(3))}` : tr.area.notSet)}
+          </Text>
         </Row>
+        <Button icon="map-outline" label={tr.area.choose} onPress={() => router.push('/location')} />
         {Platform.OS !== 'web' && <Button kind="soft" icon="locate" label={tr.useMyLocation} onPress={useMyLocation} disabled={locBusy} />}
+        <Button kind="soft" icon="time-outline" label={tr.ptimes.title} onPress={() => router.push('/prayer-times')} />
         <Text style={[font.small, { color: t.muted }]}>{tr.calcMethod}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {METHODS.map((m) => (
             <Chip key={m} label={m} active={s.calcMethod === m} onPress={() => update({ calcMethod: m })} />
           ))}
         </View>
+        {s.calcMethod === 'Karachi' && <Text style={[font.tiny, { color: t.success, fontWeight: '600' }]}>{tr.ptimes.karachi}</Text>}
         <Text style={[font.small, { color: t.muted }]}>{tr.madhab}</Text>
         <Segmented value={s.madhab} onChange={(madhab) => update({ madhab })} options={[{ value: 'hanafi', label: 'Hanafi' }, { value: 'shafi', label: "Shafi'i / Maliki / Hanbali" }]} />
+      </FormCard>
+
+      <FormCard label={tr.ptimes.adjust}>
+        <Text style={[font.small, { color: t.muted, lineHeight: 20 }]}>{tr.ptimes.adjustHint}</Text>
+        {(['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).map((k) => (
+          <AdjustRow
+            key={k}
+            label={k === 'sunrise' ? tr.ptimes.sunrise : tr.prayer[k]}
+            value={s.prayerAdjust?.[k] ?? 0}
+            onChange={(v) => update({ prayerAdjust: { ...s.prayerAdjust, [k]: v } })}
+          />
+        ))}
+        {Object.values(s.prayerAdjust ?? {}).some((v) => v) && <Button kind="ghost" icon="refresh" label={tr.ptimes.reset} onPress={() => update({ prayerAdjust: {} })} />}
       </FormCard>
 
       <FormCard label={tr.notifications}>
@@ -141,7 +160,34 @@ function MuteAllCard() {
   );
 }
 
+/** − value + stepper for one prayer's minute correction (−15…+15). */
+function AdjustRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const t = useTheme();
+  const tr = useT();
+  const n = useNum();
+  const set = (v: number) => {
+    haptic.tap();
+    onChange(Math.max(-15, Math.min(15, v)));
+  };
+  return (
+    <View style={styles.adjRow}>
+      <Text style={[font.body, { color: t.text, flex: 1, fontWeight: '600' }]}>{label}</Text>
+      <PressableScale onPress={() => set(value - 1)} scaleTo={0.85} style={[styles.adjBtn, { backgroundColor: t.surface2 }]} accessibilityLabel={`${label} −1`}>
+        <Ionicons name="remove" size={18} color={t.text} />
+      </PressableScale>
+      <Text style={[font.body, { color: value ? t.primary : t.muted, fontWeight: '700', width: 74, textAlign: 'center' }]}>
+        {tr.ptimes.minutes(`${value > 0 ? '+' : ''}${n(value)}`)}
+      </Text>
+      <PressableScale onPress={() => set(value + 1)} scaleTo={0.85} style={[styles.adjBtn, { backgroundColor: t.surface2 }]} accessibilityLabel={`${label} +1`}>
+        <Ionicons name="add" size={18} color={t.text} />
+      </PressableScale>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  adjRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  adjBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   mute: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.lg, borderWidth: 1, marginBottom: 16 },
   muteIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
 });

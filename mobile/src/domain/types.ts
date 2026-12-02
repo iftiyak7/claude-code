@@ -134,7 +134,9 @@ export interface Settings {
   waterGoalMl: number;
   glassMl: number;
   waterReminder: ReminderRule;
-  location?: { lat: number; lng: number; label?: string };
+  location?: { lat: number; lng: number; label?: string; labelBn?: string };
+  /** Per-prayer minute corrections, e.g. to match the local mosque. */
+  prayerAdjust: Partial<Record<'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', number>>;
   calcMethod: 'Karachi' | 'MuslimWorldLeague' | 'UmmAlQura' | 'Egyptian' | 'NorthAmerica' | 'Dubai' | 'Qatar' | 'Singapore' | 'Turkey';
   madhab: 'hanafi' | 'shafi';
   appLock: boolean;

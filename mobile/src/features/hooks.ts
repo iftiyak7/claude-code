@@ -23,10 +23,11 @@ export function usePrayerTimes(date: string) {
   const location = useData((s) => s.settings.location);
   const calcMethod = useData((s) => s.settings.calcMethod);
   const madhab = useData((s) => s.settings.madhab);
+  const prayerAdjust = useData((s) => s.settings.prayerAdjust);
   return useMemo(() => {
-    const s = { location, calcMethod, madhab };
-    return { today: prayerTimesFor(date, s), tomorrow: prayerTimesFor(addDays(date, 1), s) };
-  }, [date, location, calcMethod, madhab]);
+    const s = { location, calcMethod, madhab, prayerAdjust };
+    return { today: prayerTimesFor(date, s), tomorrow: prayerTimesFor(addDays(date, 1), s), yesterday: prayerTimesFor(addDays(date, -1), s) };
+  }, [date, location, calcMethod, madhab, prayerAdjust]);
 }
 
 export function useLogCount(ref: 'amal' | 'medicine' | 'water' | 'routine', refId: string, date: string, slot?: string) {
