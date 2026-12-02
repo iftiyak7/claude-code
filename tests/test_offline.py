@@ -36,9 +36,6 @@ class OfflineTest(ServerTest):
         for tag in tags:
             self.assertIn('media="print"', tag)
         self.assertIn("fonts.media = 'all'", open(os.path.join(ROOT, 'public', 'js', 'main.js'), encoding='utf-8').read())
-        # it opens on a skeleton of the home page, not a blank screen or a spinner
-        self.assertIn('<main id="app"><div class="skel"', html)
-        self.assertNotIn('class="spinner"', html)
 
     @unittest.skipUnless(shutil.which('apksigner') and shutil.which('zipalign') and shutil.which('keytool'), 'Android signing tools missing')
     def test_apk_carries_the_app_and_todays_data(self):

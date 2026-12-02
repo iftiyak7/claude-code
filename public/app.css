@@ -40,26 +40,6 @@ h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
 
 #app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding: 0 20px calc(110px + env(safe-area-inset-bottom)); }
 .boot { display: grid; place-items: center; min-height: 80vh; color: var(--muted); }
-/* Skeleton shown while the app opens: the home page's shape in soft blocks with a light sweeping across them */
-.skel { pointer-events: none; }
-.sk { display: block; height: 14px; border-radius: 8px; background: var(--surface-2, var(--surface)); position: relative; overflow: hidden; flex: none; }
-.sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 7%, transparent), transparent); animation: sk 1.3s ease-in-out infinite; }
-@keyframes sk { to { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
-.sk.sq { width: 44px; height: 44px; border-radius: 14px; }
-.sk-lines { display: flex; flex-direction: column; gap: 7px; }
-.sk-head { display: flex; flex-direction: column; gap: 10px; margin: 22px 0 22px; }
-.sk-head .sk { height: 26px; border-radius: 10px; }
-.sk-banner { width: 100%; aspect-ratio: 12 / 5; height: auto; margin-top: 20px; border-radius: var(--r-lg); }
-.sk-card { margin-top: 36px; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
-.sk-card .sk { background: var(--bg); }
-.sk-row { display: flex; align-items: center; gap: 12px; }
-.sk-tile { flex: 1; height: 56px; border-radius: 14px; }
-.sk-cat { width: 64px; height: 64px; border-radius: 18px; }
-.sk-labeled > b { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
-.sk-labeled > b > .sk:last-child { width: 70%; height: 8px; }
-.sk-labeled > b > .sk-tile { width: 100%; flex: none; }
 .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

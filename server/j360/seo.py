@@ -61,8 +61,8 @@ def app_page(h, title, desc, path, image=None, body='', extra_head='', cache='pu
   <meta name="twitter:card" content="summary_large_image">{extra_head}'''
     tpl = open(os.path.join(PUBLIC, 'app.html'), encoding='utf-8').read()
     tpl = re.sub(r'<title>.*?</title>\s*<meta name="description"[^>]*>', lambda m: head, tpl, count=1, flags=re.S)
-    # the page's own text instead of the home-page skeleton: readable at once (and by search engines) until the app takes over
-    tpl = re.sub(r'<main id="app"[^>]*>.*?</main>', lambda m: f'<main id="app">{body}</main>', tpl, count=1, flags=re.S)
+    tpl = tpl.replace('<main id="app"><div class="boot"><div class="spinner"></div></div></main>',
+                      f'<main id="app">{body}<div class="boot"><div class="spinner"></div></div></main>', 1)
     send_text(h, tpl, 'text/html; charset=utf-8', {'Cache-Control': cache})
 
 
