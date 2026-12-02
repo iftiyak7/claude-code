@@ -61,5 +61,10 @@ export function locationFromPlace(p: Place): NonNullable<Settings['location']> {
 /** Area name in the user's language. */
 export function areaLabel(loc: Settings['location'], lang: 'bn' | 'en'): string | undefined {
   if (!loc) return undefined;
-  return (lang === 'bn' ? loc.labelBn : loc.label) ?? loc.label ?? loc.labelBn;
+  const own = lang === 'bn' ? loc.labelBn : loc.label;
+  if (own) return own;
+  // older saves (or GPS names) may only have one language — name it from the offline list
+  const near = nearestPlace(loc.lat, loc.lng, 25);
+  if (near) return lang === 'bn' ? (near.t === 'u' ? `${near.bn}, ${near.dbn}` : near.bn) : near.t === 'u' ? `${near.en}, ${near.den}` : near.en;
+  return loc.label ?? loc.labelBn;
 }

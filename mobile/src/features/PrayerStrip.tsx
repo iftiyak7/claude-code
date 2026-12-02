@@ -79,7 +79,12 @@ export function PrayerStrip({
                 <Ionicons name={(a?.icon as never) ?? 'ellipse-outline'} size={18} color={isNow ? '#fff' : t.muted} />
               )}
             </View>
-            <Text style={[font.tiny, { color: t.muted, fontWeight: '500' }]}>{n(formatClock(times[p], 'en', false))}</Text>
+            <View style={{ alignItems: 'center' }}>
+              <Text style={[font.small, { color: isNow ? t.primary : t.text, fontWeight: '700' }]}>{n(formatClock(times[p], 'en', false))}</Text>
+              <Text style={[font.tiny, { color: t.muted, fontWeight: '500', fontSize: 10.5 }]} numberOfLines={1}>
+                {tr.ptimes.end} {n(formatClock(times.ends[p], 'en', false))}
+              </Text>
+            </View>
           </PressableScale>
         );
       })}
