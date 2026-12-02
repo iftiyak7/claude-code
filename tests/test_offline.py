@@ -30,11 +30,12 @@ class OfflineTest(ServerTest):
 
     def test_app_page_opens_fast(self):
         html = open(os.path.join(ROOT, 'public', 'app.html'), encoding='utf-8').read()
-        # the web fonts hold up neither the first paint nor the end of loading (the app's loading line waits for that)
-        self.assertNotIn('fonts.googleapis.com/css2', html)
-        main = open(os.path.join(ROOT, 'public', 'js', 'main.js'), encoding='utf-8').read()
-        self.assertIn('fonts.googleapis.com/css2', main)
-        self.assertIn("addEventListener('load'", main)
+        # the web fonts never hold up the first paint
+        tags = re.findall(r'<link [^>]*fonts\.googleapis\.com/css2[^>]*>', html)
+        self.assertTrue(tags)
+        for tag in tags:
+            self.assertIn('media="print"', tag)
+        self.assertIn("fonts.media = 'all'", open(os.path.join(ROOT, 'public', 'js', 'main.js'), encoding='utf-8').read())
         # it opens on a skeleton of the home page, not a blank screen or a spinner
         self.assertIn('<main id="app"><div class="skel"', html)
         self.assertNotIn('class="spinner"', html)

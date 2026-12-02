@@ -14,16 +14,8 @@ import './search.js';
 import './sheets.js';
 import './gates.js';
 
-// The web fonts are fetched only once the page has finished loading: the phone's own font shows until then, and the app's
-// loading line (which waits for every file) is not held up by a font server far away.
-const FONTS = 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
-const addFonts = () => {
-  if (document.getElementById('fonts')) return;
-  const l = document.createElement('link');
-  l.rel = 'stylesheet'; l.href = FONTS; l.id = 'fonts';
-  document.head.append(l);
-};
-if (document.readyState === 'complete') addFonts(); else addEventListener('load', () => setTimeout(addFonts, 0), { once: true });
+const fonts = document.getElementById('fonts');      // loaded as "print" so it did not hold up the first paint
+if (fonts) fonts.media = 'all';
 
 init_util();
 init_data();
