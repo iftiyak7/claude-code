@@ -1,0 +1,11 @@
+# DOMAIN=example.com  -> automatic HTTPS certificate
+# DOMAIN=:80          -> plain HTTP on the server's IP (no domain yet)
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8000
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+	}
+}
