@@ -1,0 +1,22 @@
+# For servers where another web server (CloudPanel / Nginx / Apache) already owns ports 80 and 443.
+# Runs only the app, reachable from this server alone; the existing web server proxies to it
+# and handles the domain and HTTPS.
+#   docker compose -f docker-compose.cloudpanel.yml up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # The port below is bound to 127.0.0.1, so only the local web server can reach the app:
+      # trust its X-Forwarded-For header to get visitors' real IPs for the rate limits.
+      FORWARDED_ALLOW_IPS: "*"
+      COOKIES_FILE: /cookies/cookies.txt
+    volumes:
+      - downloads:/data/downloads
+      - ./cookies:/cookies:ro
+    ports:
+      - "127.0.0.1:${APP_PORT:-3810}:8000"
+
+volumes:
+  downloads:

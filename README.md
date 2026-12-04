@@ -53,6 +53,16 @@ docker compose up -d --build
 
 ৫. Firewall-এ port 80 ও 443 খোলা রাখুন (`ufw allow 80,443/tcp`)।
 
+### VPS-এ আগে থেকে CloudPanel / Nginx থাকলে
+
+Port 80/443 অন্য web server ব্যবহার করলে Caddy চালাবেন না। শুধু app চালান, যেটা কেবল server-এর ভেতর থেকে `127.0.0.1:3810`-এ পাওয়া যাবে (অন্য port লাগলে `.env`-এ `APP_PORT=...` দিন):
+
+```bash
+docker compose -f docker-compose.cloudpanel.yml up -d --build
+```
+
+তারপর CloudPanel-এ: **Sites → Add Site → Create a Reverse Proxy**। Domain দিন, Reverse Proxy URL দিন `http://127.0.0.1:3810`। Site তৈরি হলে **SSL/TLS → Actions → New Let's Encrypt Certificate** থেকে HTTPS চালু করুন। এই setup-এ `deploy/update.sh` চালানোর আগে `COMPOSE_FILE=docker-compose.cloudpanel.yml` সেট করে নিন।
+
 ### yt-dlp আপডেট রাখা (জরুরি)
 
 Facebook/Instagram/YouTube প্রায়ই তাদের সাইট বদলায়, তখন yt-dlp-এর নতুন version লাগে। প্রতি সপ্তাহে নিজে থেকে update চালাতে cron-এ যোগ করুন (`crontab -e`):
