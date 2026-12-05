@@ -3,13 +3,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { activeWindow, currentPrayer, nextPrayer } from '@/domain/prayer';
+import { activeWindow, nextPrayer } from '@/domain/prayer';
 import { amalDueOn, dayStats, medicineDueOn } from '@/domain/progress';
 import type { Amal, PrayerName } from '@/domain/types';
 import { AmalCard } from '@/features/AmalCard';
 import { BannerSlider } from '@/features/BannerSlider';
 import { formatClock, formatCountdown, gregorianDate, hijriDate, useNow, usePrayerTimes, useToday } from '@/features/hooks';
-import { PrayerStrip } from '@/features/PrayerStrip';
+import { TodayPrayers } from '@/features/TodayPrayers';
 import { areaLabel } from '@/geo/places';
 import { useNum, useT } from '@/i18n';
 import { SURAHS } from '@/quran/data';
@@ -77,7 +77,6 @@ export default function Today() {
   );
   const stats = useMemo(() => dayStats(date, amals, meds, tasks, logs, settings.waterGoalMl), [date, amals, meds, tasks, logs, settings.waterGoalMl]);
   const next = nextPrayer(times, tomorrow.fajr, now);
-  const cur = currentPrayer(times, now);
   const win = activeWindow(times, yesterday, now);
   const todayTasks = tasks.filter((x) => !x.done && x.date && x.date <= date).slice(0, 3);
   const medsDue = meds.filter((m) => medicineDueOn(m, date));
@@ -122,60 +121,57 @@ export default function Today() {
           {/* ── Next prayer hero ─────────────────────────────── */}
           <Animated.View entering={FadeInDown.delay(60).duration(450).springify().damping(18)}>
             <Card style={styles.hero}>
-              <Row style={{ alignItems: 'flex-start' }}>
-                <View style={{ flex: 1, paddingTop: 4 }}>
+              <Row style={{ alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
                   <Text style={[font.small, { color: t.muted }]}>{tr.nextPrayer}</Text>
-                  <Text style={[font.display, { color: t.text, fontSize: 38, marginTop: 2 }]}>{tr.prayer[next.name]}</Text>
-                  <Text style={[font.body, { color: t.text, marginTop: 2 }]}>{n(formatClock(next.time, lang))}</Text>
-                  <View style={[styles.countdown, { backgroundColor: t.primarySoft }]}>
-                    <Ionicons name="time-outline" size={14} color={t.primaryDeep} />
-                    <Text style={[font.tiny, { color: t.primaryDeep, fontSize: 12 }]}>
-                      {tr.in} {n(formatCountdown(next.time.getTime() - now.getTime(), lang))}
-                    </Text>
-                  </View>
+                  <Text style={[font.display, { color: t.text, fontSize: 40, lineHeight: 52 }]}>{tr.prayer[next.name]}</Text>
+                  <Text style={[font.body, { color: t.text, fontWeight: '600' }]}>{n(formatClock(next.time, lang))}</Text>
                 </View>
-                <View style={{ marginRight: -10, marginTop: -6 }}>
-                  <MosqueScene night={night} width={150} />
+                <View style={{ marginRight: -8 }}>
+                  <MosqueScene night={night} width={124} />
                 </View>
               </Row>
-              {win && (
-                <Text style={[font.small, { color: t.text, marginTop: 10, fontWeight: '600' }]}>
-                  {tr.ptimes.now}: {tr.prayer[win.name]} · {tr.ptimes.end} {n(formatClock(win.end, lang))}
+              <View style={[styles.countdown, { backgroundColor: t.primarySoft }]}>
+                <Ionicons name="time-outline" size={15} color={t.primaryDeep} />
+                <Text style={[font.small, { color: t.primaryDeep, fontWeight: '700' }]} numberOfLines={1}>
+                  {tr.ptimes.left(n(formatCountdown(next.time.getTime() - now.getTime(), lang)))}
                 </Text>
+              </View>
+
+              {win && (
+                <View style={[styles.nowBox, { backgroundColor: t.surface2 }]}>
+                  <View style={styles.nowTop}>
+                    <View style={[styles.liveDot, { backgroundColor: t.success }]} />
+                    <Text style={[font.small, { color: t.text, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
+                      {tr.ptimes.now}: {tr.prayer[win.name]}
+                    </Text>
+                    <Text style={[font.small, { color: t.muted }]} numberOfLines={1}>
+                      {tr.ptimes.end} <Text style={{ color: t.text, fontWeight: '700' }}>{n(formatClock(win.end, lang))}</Text>
+                    </Text>
+                  </View>
+                  <ProgressBar
+                    progress={(now.getTime() - win.start.getTime()) / Math.max(1, win.end.getTime() + 60_000 - win.start.getTime())}
+                    color={t.success}
+                    track={t.border}
+                    height={6}
+                  />
+                </View>
               )}
-              <Text style={[font.tiny, { color: t.muted, marginTop: 8, marginBottom: 10, fontWeight: '500' }]}>
-                {gregorianDate(now, lang)}
-                {hijri ? `  ·  ${hijri}` : ''}
-              </Text>
-              <View style={styles.areaRow}>
+
+              <View style={styles.metaRow}>
+                <Text style={[font.tiny, { color: t.muted, fontWeight: '500', flex: 1 }]} numberOfLines={2}>
+                  {gregorianDate(now, lang)}
+                  {hijri ? `  ·  ${hijri}` : ''}
+                </Text>
                 <PressableScale onPress={() => router.push('/location')} scaleTo={0.95} style={[styles.areaChip, { backgroundColor: settings.location ? t.surface2 : t.goldSoft }]}>
                   <Ionicons name="location" size={14} color={settings.location ? t.primary : t.gold} />
                   <Text style={[font.tiny, { color: t.text, fontWeight: '600', flexShrink: 1 }]} numberOfLines={1}>
                     {areaLabel(settings.location, lang) ?? tr.area.choose}
                   </Text>
                 </PressableScale>
-                <PressableScale onPress={() => router.push('/prayer-times')} scaleTo={0.95} style={[styles.areaChip, { backgroundColor: t.primarySoft }]}>
-                  <Ionicons name="time-outline" size={14} color={t.primaryDeep} />
-                  <Text style={[font.tiny, { color: t.primaryDeep, fontWeight: '700' }]}>{tr.ptimes.title}</Text>
-                  <Ionicons name="chevron-forward" size={13} color={t.primaryDeep} />
-                </PressableScale>
               </View>
-              <PrayerStrip date={date} times={times} salah={salah} current={cur} />
-              <PressableScale onPress={() => router.push('/qibla')} scaleTo={0.97} style={[styles.sunRow, { backgroundColor: t.surface2 }]}>
-                <Row gap={6}>
-                  <Ionicons name="sunny" size={15} color={t.gold} />
-                  <Text style={[font.tiny, { color: t.muted, fontWeight: '500' }]}>{tr.qibla.sunrise}</Text>
-                  <Text style={[font.small, { color: t.text, fontWeight: '700' }]}>{n(formatClock(times.sunrise, lang))}</Text>
-                </Row>
-                <View style={[styles.sunDivider, { backgroundColor: t.border }]} />
-                <Row gap={6}>
-                  <Ionicons name="moon" size={14} color={t.primary} />
-                  <Text style={[font.tiny, { color: t.muted, fontWeight: '500' }]}>{tr.qibla.sunset}</Text>
-                  <Text style={[font.small, { color: t.text, fontWeight: '700' }]}>{n(formatClock(times.sunset, lang))}</Text>
-                </Row>
-                <Ionicons name="compass-outline" size={18} color={t.primary} />
-              </PressableScale>
             </Card>
+            <TodayPrayers date={date} times={times} salah={salah} active={win && now >= times.fajr ? win.name : null} now={now} />
           </Animated.View>
 
           {!setupOk && (
@@ -363,17 +359,18 @@ function HealthCard(p: {
 }
 
 const styles = StyleSheet.create({
-  areaRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
+  nowBox: { borderRadius: 16, padding: 12, gap: 10, marginTop: 12 },
+  nowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  liveDot: { width: 8, height: 8, borderRadius: 4 },
   areaChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, flexShrink: 1 },
   deenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
   deenTileWrap: { width: '47.5%', flexGrow: 1 },
   deenTile: { borderRadius: radius.lg, padding: 16 },
   deenIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  sunRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill },
-  sunDivider: { width: 1, height: 16 },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   hero: { marginTop: space(5), padding: space(5), borderRadius: radius.xl },
-  countdown: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, marginTop: 10 },
+  countdown: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, marginTop: 12 },
   notif: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space(4), paddingVertical: 12 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   statIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
