@@ -4,7 +4,7 @@ import { adCard, adStrip, adsFor, withListAd } from './ads.js';
 import { contactLines, ecard, empty, gcard, halalTag, isSaved, loadCoupons, media, nameT, nearList, openTag, promote, rateTag, row, starsHtml, statusTag, topbar, walkText, wcard } from './components.js';
 import { KINDS, PRICE_UNIT, STATUS, autoLocate, fullAddress, showClassifieds, catName, catOf, dirUrl, fromWhere, getItem, hoursText, inArea, isOpen, items, km, kmText, mapUrl, origin, subIcon, subLabel, subName } from './data.js';
 import { render } from './router.js';
-import { search } from './search.js';
+import { norm, search } from './search.js';
 import { ctxbar } from './sheets.js';
 import { LANG, LOGO, T, api, areaName, esc, fmtDate, loc, ls, money, num, phoneNo, telLink, track } from './util.js';
 
@@ -93,6 +93,7 @@ export function init() {
 
     <section class="sec"><div class="sechead"><h2>${T('ক্যাটাগরি')}</h2><a href="#/explore">${T('সব দেখুন')}${icon('chevR', 14)}</a></div>
       <div class="cats">${cats.map(c => `<a class="catt" href="#/c/${c.id}"><span style="--c:${esc(c.color)}">${icon(c.icon, 26)}</span>${esc(short(c))}</a>`).join('')}</div></section>
+    ${(S.D.transport || []).length ? `<a class="bizcta trcta" href="#/transport" style="margin-top:18px"><span>${icon('bus', 22)}</span><div><b>${T('যাতায়াত: বাস · ট্রেন · বিমান')}</b><small>${T('যশোর থেকে {n}টি রুটের সময়, ভাড়া ও কাউন্টার', { n: num(S.D.transport.length) })}</small></div>${icon('chevR', 18)}</a>` : ''}
 
     ${showClassifieds() ? `<section class="sec"><div class="sechead"><h2>${T('ভাড়া ও চাকরি')}</h2></div>
       <div class="ktiles">${Object.entries(KINDS).map(([k, v]) => `<a href="#/ads/${k}" style="--c:${v.color}"><span>${icon(v.icon, 22)}</span><b>${T(v.bn)}</b><small>${T('{n}টি বিজ্ঞাপন', { n: num(counts[k] || 0) })}</small></a>`).join('')}</div></section>` : ''}
@@ -176,6 +177,14 @@ export function init() {
     const hist = ls.get('hist', []);
     if (qtext && !hist.includes(qtext)) ls.set('hist', [qtext, ...hist].slice(0, 8));
     const kindHit = intent?.kind || null;
+    // "ঢাকা বাস", "ট্রেন", "খুলনা": the buses and trains from Jashore to there
+    const trHit = (() => {
+      const tr = S.D.transport || [], q = ' ' + norm(qtext) + ' ';
+      if (!qtext || !tr.length) return null;
+      const to = tr.find(t => [t.to, t.toEn].some(x => x && norm(x).length > 1 && q.includes(' ' + norm(x) + ' ')))?.to;
+      if (to) return { href: '#/transport?to=' + encodeURIComponent(to), to, n: tr.filter(t => t.to === to).length };
+      return /\s(বাস|bus|ট্রেন|train|রেল|বিমান|ফ্লাইট|flight|plane|টিকিট|ticket|কাউন্টার|counter|যাতায়াত|transport)\s/.test(q) ? { href: '#/transport', n: tr.length } : null;
+    })();
     return `${topbar(title, `<button class="roundbtn" data-filter aria-label="${T('ফিল্টার')}">${icon('sliders', 20)}</button>`)}
       <div class="searchrow" style="margin-bottom:14px"><form class="search" data-search>${icon('search', 20)}<input name="q" type="search" value="${esc(qtext)}" placeholder="${c ? T('{c}-এ খুঁজুন', { c: esc(catName(c)) }) : T('যশোরে কী খুঁজছেন?')}" enterkeyhint="search" autocomplete="off" ${!qtext && !c ? 'autofocus' : ''}>
         ${qtext ? `<button type="button" class="clear" data-clear aria-label="${T('মুছুন')}">${icon('x', 16)}</button>` : ''}</form>
@@ -183,6 +192,7 @@ export function init() {
       ${c ? adStrip('category', cat) : ''}
       ${c && Object.keys(c.subs || {}).length ? `<div class="pills"><a class="pill sm ${!sub ? 'on' : ''}" href="${link({ sub: '' })}">${T('সব')}</a>${Object.keys(c.subs).map(k =>
         `<a class="pill sm ${k === sub ? 'on' : ''}" href="${link({ sub: k })}">${esc(subName(c, k))}</a>`).join('')}</div>` : ''}
+      ${trHit ? `<a class="bizcta trcta" href="${trHit.href}" style="margin:0 0 12px"><span>${icon('bus', 22)}</span><div><b>${trHit.to ? `${T('যশোর')} → ${esc(trHit.to)}` : T('যাতায়াত: বাস · ট্রেন · বিমান')}</b><small>${T('{n}টি রুটের সময়, ভাড়া ও কাউন্টার', { n: num(trHit.n) })}</small></div>${icon('chevR', 18)}</a>` : ''}
       ${kindHit ? `<a class="row" href="#/ads/${kindHit}" style="margin-bottom:12px"><span class="media" style="--c:${KINDS[kindHit].color};width:56px;height:56px"><span class="gen"><span class="ring" style="width:70%">${icon(KINDS[kindHit].icon, 24)}</span></span></span>
         <span class="body"><b>${T(KINDS[kindHit].bn)}</b><span class="sub">${T('{n}টি বিজ্ঞাপন', { n: num(S.D.classifiedCounts?.[kindHit] || 0) })}</span></span><span class="act">${icon('chevR', 18)}</span></a>` : ''}
       ${intent && (intent.cats.size || intent.open || intent.budget || intent.near || intent.halal) ? `<div class="pills">${[...intent.cats].map(id => S.CAT[id] ?

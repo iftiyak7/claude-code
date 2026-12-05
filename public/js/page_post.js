@@ -109,6 +109,9 @@ export function keywordsFor(value) {
 }
 export { toEnglishName };
 // "Halal" only means something for places that serve food
+// The way into "যাতায়াত" (buses, trains, flights), on Explore and on the home page
+export const transportCta = (style = 'margin-top:12px') => { const n = (S.D.transport || []).length;
+  return `<a class="bizcta trcta" href="#/transport" style="${style}"><span>${icon('bus', 22)}</span><div><b>${T('যাতায়াত: বাস · ট্রেন · বিমান')}</b><small>${n ? T('যশোর থেকে {n}টি রুটের সময়, ভাড়া ও কাউন্টার', { n: num(n) }) : T('যশোর থেকে কোথায় কোন বাস-ট্রেন যায়')}</small></div>${icon('chevR', 18)}</a>`; };
 export const isFood = value => ['restaurant', 'natural'].includes(String(value || '').split('|')[0]);
 export function fillForm(f, d) {
   const v = { ...d, features: (d.features || []).join(', '), tags: (d.tags || []).join(', '), open: /^\d/.test(d.hours || '') ? d.hours.split('-')[0] : '', close: /^\d/.test(d.hours || '') ? d.hours.split('-')[1] : '' };
@@ -298,7 +301,8 @@ export function init() {
       ${showClassifieds() ? `<section class="sec"><div class="sechead"><h2>${T('ভাড়া ও চাকরি')}</h2></div><div class="ktiles">${Object.entries(KINDS).map(([k, v]) =>
         `<a href="#/ads/${k}" style="--c:${v.color}"><span>${icon(v.icon, 22)}</span><b>${T(v.bn)}</b><small>${T('{n}টি বিজ্ঞাপন', { n: num(S.D.classifiedCounts?.[k] || 0) })}</small></a>`).join('')}</div></section>` : ''}
       <a class="bizcta" href="#/offers" style="margin-top:18px"><span>${icon('tag', 22)}</span><div><b>${T('অফার ও কুপন')}</b><small>${T('{n}টি প্রতিষ্ঠানে অফার চলছে', { n: num(Object.keys(S.D.offers || {}).length) })}</small></div>${icon('chevR', 18)}</a>
-      <section class="sec"><div class="sechead"><h2>${T('শীঘ্রই আসছে')}</h2></div><div class="pills wrap">${[['droplet', 'রক্তদাতা নেটওয়ার্ক'], ['nav', 'যাতায়াত'], ['calendar', 'ইভেন্ট']]
+      ${transportCta()}
+      <section class="sec"><div class="sechead"><h2>${T('শীঘ্রই আসছে')}</h2></div><div class="pills wrap">${[['droplet', 'রক্তদাতা নেটওয়ার্ক'], ['calendar', 'ইভেন্ট']]
         .map(([i, t]) => `<span class="pill sm">${icon(i, 15)}${T(t)}</span>`).join('')}</div></section>`;
   };
   pages.saved = () => {

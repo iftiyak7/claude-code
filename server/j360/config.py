@@ -21,9 +21,9 @@ mimetypes.add_type('video/mp4', '.mp4')
 mimetypes.add_type('video/webm', '.webm')
 mimetypes.add_type('video/quicktime', '.mov')
 
-SETTING_KEYS = ('site', 'areas', 'areaGeo', 'categories', 'notices', 'ads', 'plans', 'payment', 'app', 'terms', 'privacy', 'popup')
+SETTING_KEYS = ('site', 'areas', 'areaGeo', 'categories', 'notices', 'ads', 'plans', 'payment', 'app', 'terms', 'privacy', 'popup', 'transport')
 DICT_SETTINGS = ('site', 'payment', 'app', 'terms', 'privacy', 'popup', 'areaGeo')
-MODERATOR_SETTINGS = {'notices'}           # every other setting is owner-only
+MODERATOR_SETTINGS = {'notices', 'transport'}   # every other setting is owner-only
 CLASS_KINDS = ('job', 'rent', 'mess', 'tuition')
 CLASS_DAYS = 30
 STATUSES = ('verified', 'pending', 'needs_update', 'temp_closed', 'closed')

@@ -82,6 +82,7 @@ export function init() {
     if (ds.report) return reportSheet({ listing: ds.report });
     if (ds.reportrv) return reportSheet({ listing: location.hash.split('/')[2], review: ds.reportrv });
     if (ds.reportad) return reportSheet({ classified: ds.reportad });
+    if (ds.reporttr) return reportSheet({ transport: ds.reporttr });
     if ('writereview' in ds) return reviewSheet(getItem(location.hash.split('/')[2]));
     if ('editreview' in ds) return S.myReview && reviewSheet(getItem(location.hash.split('/')[2]), S.myReview);
     if (ds.vote) {
@@ -107,6 +108,13 @@ export function init() {
     // the English name follows the Bangla one until the person writes their own; the same for the search keywords
     if (el.name === 'name' && el.form?.nameEn && !el.form.nameEn.dataset.own) el.form.nameEn.value = toEnglishName(el.value);
     if ((el.name === 'nameEn' || el.name === 'tags') && el.form) el.dataset.own = el.value.trim() ? '1' : '';
+    if (e.target.matches('[data-trq]')) {           // the transport page's search: destination, company, train name or stop
+      const q = norm(e.target.value);
+      let shown = 0;
+      document.querySelectorAll('.trgroup').forEach(g => { let n = 0; g.querySelectorAll('.trcard').forEach(c => { c.hidden = !!q && !c.dataset.k.includes(q); n += !c.hidden; }); g.hidden = !n; shown += n; });
+      document.querySelector('.trnone').hidden = shown > 0;
+      return;
+    }
     if (!e.target.matches('[data-addq]')) return;
     const q = norm(e.target.value);
     let shown = 0;

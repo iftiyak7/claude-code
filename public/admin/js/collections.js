@@ -20,6 +20,8 @@ const collection = (key, title, page, opts) => async () => {
     ${opts.after ? opts.after() : ''}`);
   opts.mounted && opts.mounted();
 };
+const TMODE = { bus: ['bus', '#e0a10b', 'বাস'], train: ['train', '#4f6bed', 'ট্রেন'], air: ['plane', '#0b8fd6', 'বিমান'] };
+const WEEK = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 const PLACEMENTS = [['home', 'হোমপেজ স্লাইডার'], ['inline', 'হোমপেজের মাঝে'], ['category', 'ক্যাটাগরি পেজের উপরে'], ['list', 'তালিকা ও সার্চের ফলাফলের মাঝে'],
   ['detail', 'প্রতিষ্ঠানের পেজে (বিবরণের নিচে)'], ['offers', 'অফার ও কুপন পেজের উপরে'], ['classifieds', 'চাকরি/ভাড়া পেজের উপরে']];
 const COLS = {
@@ -74,6 +76,29 @@ const COLS = {
       ['freeSubs', 'list', 'ফ্রি ধরন (আইডি, কমা দিয়ে)', 'যেমন: govt, bloodbank'], ['near', 'check', 'লোকেশন থাকলে কাছেরগুলো আগে দেখান (যেমন মসজিদ, হাসপাতাল)'],
       ['keys', 'list', 'সার্চ কীওয়ার্ড', 'কমা দিয়ে: hospital, হাসপাতাল, hashpatal'], ['criteria', 'list', 'রেটিংয়ের মানদণ্ড', 'কমা দিয়ে: খাবারের মান, পরিচ্ছন্নতা, সার্ভিস']]
   },
+  transport: {
+    addLabel: 'নতুন রুট', intro: 'যশোর থেকে যে বাস, ট্রেন ও বিমান ছাড়ে — অ্যাপের "যাতায়াত" পাতায় দেখায়। শুধু যাচাই করা তথ্য দিন (কাউন্টারে ফোন করে, টিকিট বা অফিসিয়াল সময়সূচি দেখে), আর "যাচাইয়ের তারিখ" দিন — মানুষ দেখবে তথ্য কতটা নতুন। একই কোম্পানির ভিন্ন গন্তব্য আলাদা রুট হিসেবে দিন।',
+    check: v => { if (!v.operator || !v.to) throw new Error(T('কোম্পানি/ট্রেনের নাম আর গন্তব্য দিন')); },
+    preview: t => `<span class="thumb" style="--c:${TMODE[t.mode]?.[1] || '#4f6bed'}">${icon(TMODE[t.mode]?.[0] || 'bus', 20)}</span>`,
+    title: t => `${t.operator}${t.code ? ' (' + t.code + ')' : ''} → ${t.to}`,
+    sub: t => `${T(TMODE[t.mode]?.[2] || 'বাস')} · ${t.times?.length ? esc(t.times.slice(0, 6).join(', ')) + (t.times.length > 6 ? ' …' : '') : T('সময় দেওয়া নেই')}
+      ${t.fares?.length ? ' · ৳' + num(Math.min(...t.fares.map(f => f.fare))) + (t.fares.length > 1 ? '+' : '') : ''}${t.offDays?.length ? ' · ' + T('বন্ধ') + ': ' + t.offDays.map(d => T(WEEK[d])).join(', ') : ''}
+      · ${t.verifiedAt ? T('যাচাই') + ': ' + esc(day(t.verifiedAt)) : `<span class="tag warn">${T('যাচাইয়ের তারিখ নেই')}</span>`}${t.active === false ? ` <span class="tag">${T('বন্ধ')}</span>` : ''}`,
+    fields: () => [['mode', 'select', 'ধরন', '', [['bus', 'বাস'], ['train', 'ট্রেন'], ['air', 'বিমান']]],
+      ['operator', 'text', 'কোম্পানি / ট্রেন / এয়ারলাইনের নাম *', 'যেমন: বাস কোম্পানির নাম, "সুন্দরবন এক্সপ্রেস", এয়ারলাইনের নাম'], ['operatorEn', 'text', 'নাম (English)'],
+      ['code', 'text', 'ট্রেন / ফ্লাইট / কোচ নম্বর', 'ঐচ্ছিক'],
+      ['to', 'text', 'গন্তব্য *', 'যেমন: ঢাকা, চট্টগ্রাম, কক্সবাজার'], ['toEn', 'text', 'গন্তব্য (English)'],
+      ['via', 'list', 'যে পথে যায় / থামে', 'কমা দিয়ে: মাগুরা, ফরিদপুর, পদ্মা সেতু'],
+      ['times', 'times', 'ছাড়ার সময় (যশোর থেকে)', 'প্রতি লাইনে বা কমা দিয়ে, ২৪ ঘণ্টার হিসাবে: 07:30, 13:00, 22:15'],
+      ['duration', 'text', 'কতক্ষণ লাগে', 'যেমন: প্রায় ৫ ঘণ্টা'],
+      ['offDays', 'multi', 'সাপ্তাহিক বন্ধ', 'যে দিন চলে না — না থাকলে কিছু বাছবেন না', WEEK.map((d, i) => [String(i), d])],
+      ['fares', 'fares', 'ভাড়া (প্রতি লাইনে: শ্রেণি = টাকা)', 'যেমন:\nনন-এসি = 650\nএসি = 1200\nট্রেনে: শোভন চেয়ার = 445'],
+      ['counter', 'text', 'যশোরের কাউন্টার / স্টেশন', 'যেমন: মণিহার কাউন্টার, যশোর জংশন রেলওয়ে স্টেশন, যশোর বিমানবন্দর'], ['counterEn', 'text', 'কাউন্টার (English)'],
+      ['address', 'text', 'কাউন্টারের ঠিকানা'], ['phones', 'list', 'কাউন্টারের ফোন', 'কমা দিয়ে একাধিক'],
+      ['mapUrl', 'text', 'ম্যাপ লিংক', 'Google Maps-এ কাউন্টারের লিংক'], ['booking', 'text', 'অনলাইনে টিকিটের লিংক', 'https://…'],
+      ['note', 'textarea', 'নোট', 'যেমন: ঈদের সময় সময়সূচি বদলায়'], ['noteEn', 'textarea', 'নোট (English)'],
+      ['verifiedAt', 'date0', 'যাচাইয়ের তারিখ', 'কবে নিশ্চিত হয়েছেন'], ['source', 'text', 'তথ্যের উৎস', 'যেমন: কাউন্টারে ফোন, রেলওয়ের সময়সূচি — শুধু আপনার রেকর্ডের জন্য']]
+  },
   plans: {
     addLabel: 'নতুন প্যাকেজ', noToggle: true, intro: 'পেইড ক্যাটাগরিতে ব্যবসা যুক্ত করতে ব্যবসায়ীরা এই প্যাকেজগুলো থেকে বেছে নেন। "জনপ্রিয়" প্যাকেজের তালিকা হোমপেজে আগে দেখায়।',
     preview: p => `<span class="thumb" style="--c:${p.featured ? '#7c5cff' : '#0e9f6e'}">${icon('tag', 20)}</span>`,
@@ -107,6 +132,8 @@ export function fieldHtml([k, type, label, hint, opts], v, isNew) {
   if (type === 'check') return `<label class="check"><input type="checkbox" name="${k}" ${v ? 'checked' : ''}><span>${L}</span></label>`;
   if (type === 'kv') return `<label class="field"><span>${L}</span><textarea name="${k}" rows="5">${esc(Object.entries(v || {}).map(([a, b]) => `${a} = ${b}`).join('\n'))}</textarea>${hintH}</label>`;
   if (type === 'list') return `<label class="field"><span>${L}</span><textarea name="${k}" rows="2">${esc((v || []).join(', '))}</textarea>${hintH}</label>`;
+  if (type === 'times') return `<label class="field"><span>${L}</span><textarea name="${k}" rows="2">${esc((v || []).join(', '))}</textarea>${hintH}</label>`;
+  if (type === 'fares') return `<label class="field"><span>${L}</span><textarea name="${k}" rows="3">${esc((v || []).map(f => `${f.c} = ${f.fare}`).join('\n'))}</textarea>${hintH}</label>`;
   if (type === 'icon') return `<div class="field"><span>${L}</span><input type="hidden" name="${k}" value="${esc(v || 'info')}"><div class="iconpick">${ICON_NAMES.map(n => `<button type="button" data-pickicon="${n}" class="${n === (v || 'info') ? 'on' : ''}" title="${n}">${icon(n, 20)}</button>`).join('')}</div></div>`;
   if (type === 'image') return `<div class="field"><span>${L}</span><div class="imgupload"><span class="pv" style="${v ? `background-image:url('${esc(v)}')` : ''}"></span><input type="hidden" name="${k}" value="${esc(v || '')}">
     <label class="btn sm ghost">${icon('upload', 16)}${T('আপলোড')}<input type="file" accept="image/*" data-single></label><button type="button" class="btn sm ghost" data-clearimg>${T('সরান')}</button></div>${hintH}</div>`;
@@ -121,6 +148,9 @@ export function readFields(form, fields) {
     else if (type === 'multi') v[k] = [...form.querySelectorAll(`[name="${k}"]:checked`)].map(x => x.value);
     else if (type === 'kv') v[k] = Object.fromEntries(raw.split('\n').map(l => l.split('=')).filter(p => p.length >= 2 && p[0].trim()).map(([a, ...b]) => [a.trim().toLowerCase().replace(/\s+/g, '-'), b.join('=').trim()]));
     else if (type === 'list') v[k] = raw.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+    else if (type === 'times') v[k] = raw.split(/[,\n\s]+/).map(s => s.trim()).filter(Boolean);
+    else if (type === 'fares') v[k] = raw.split('\n').map(l => l.split('=')).filter(p => p.length >= 2 && p[0].trim())
+      .map(([c, ...f]) => [c.trim(), f.join('=').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d]/g, '')]).filter(([, d]) => d).map(([c, d]) => ({ c, fare: +d }));
     else if (type === 'number') v[k] = raw.replace(/[^\d]/g, '') ? +raw.replace(/[^\d]/g, '') : null;
     else v[k] = raw.trim() || null;
   });
@@ -149,7 +179,7 @@ export function editCollection(key, i) {
   const conf = COLS[key], arr = S.settings[key] || [], isNew = i == null, item = isNew ? {} : arr[i], fields = conf.fields();
   modal(T(isNew ? conf.addLabel : 'সম্পাদনা'), fields.map(f => fieldHtml(f, item[f[0]], isNew)).join(''), async form => {
     const v = readFields(form, fields);
-    if (!v.title && !v.bn) throw new Error(T('শিরোনাম/নাম দিন'));
+    if (conf.check) conf.check(v); else if (!v.title && !v.bn) throw new Error(T('শিরোনাম/নাম দিন'));
     const merged = { ...item, ...v, id: v.id || item.id || key[0] + Date.now().toString(36) };
     if (!conf.noToggle) merged.active = item.active !== false;
     if (['categories', 'plans'].includes(key)) {
@@ -168,4 +198,5 @@ export function init() {
   pages.notices = collection('notices', 'ঘোষণা', 'notices', COLS.notices);
   pages.categories = collection('categories', 'ক্যাটাগরি', 'categories', COLS.categories);
   pages.plans = collection('plans', 'প্যাকেজ ও পেমেন্ট সেটিংস', 'plans', COLS.plans);
+  pages.transport = collection('transport', 'যাতায়াত (বাস/ট্রেন/বিমান)', 'transport', COLS.transport);
 }

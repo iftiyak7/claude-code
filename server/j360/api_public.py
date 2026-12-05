@@ -173,12 +173,12 @@ def api_report(h):
     reason = s(b.get('reason'), 600)
     if not reason:
         raise ApiError(400, 'কারণ লিখুন')
-    kind = 'review' if b.get('review') else 'classified' if b.get('classified') else 'info'
+    kind = 'review' if b.get('review') else 'classified' if b.get('classified') else 'transport' if b.get('transport') else 'info'
     me = h.user()                                        # photos and videos can be added by signed-in people
     media = review_media(b, me['id']) if me else None
     with db() as c:
         c.execute('INSERT INTO reports (id, kind, listing_id, review_id, reason, created_at, media, user_id) VALUES (?,?,?,?,?,?,?,?)',
-                  (new_id('p'), kind, s(b.get('listing') or b.get('classified'), 40), s(b.get('review'), 40), reason, int(time.time()),
+                  (new_id('p'), kind, s(b.get('listing') or b.get('classified') or b.get('transport'), 40), s(b.get('review'), 40), reason, int(time.time()),
                    media, me['id'] if me else None))
     h.json({'ok': True})
 

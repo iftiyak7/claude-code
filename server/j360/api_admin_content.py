@@ -342,6 +342,7 @@ def adm_reports(h):
     with db() as c:
         names = {r['id']: json.loads(r['doc'])['name'] for r in c.execute('SELECT id, doc FROM listings')}
         names.update({r['id']: json.loads(r['doc']).get('title') for r in c.execute('SELECT id, doc FROM classifieds')})
+        names.update({t['id']: '%s → %s' % (t.get('operator'), t.get('to')) for t in get_setting(c, 'transport') or [] if t.get('id')})
         rows = [dict(r) for r in c.execute('SELECT * FROM reports ORDER BY done, created_at DESC LIMIT 500')]
         texts = {r['id']: r['text'] for r in c.execute('SELECT id, text FROM reviews')}
     for r in rows:

@@ -39,11 +39,11 @@ export function init() {
   };
   pages.reports = async () => {
     await load();
-    const K = { review: ['রিভিউ রিপোর্ট', 'msg', '#7c5cff'], info: ['তথ্য সংশোধন', 'alert', '#e5484d'], classified: ['বিজ্ঞাপন রিপোর্ট', 'megaphone', '#0f9fa8'] };
+    const K = { review: ['রিভিউ রিপোর্ট', 'msg', '#7c5cff'], info: ['তথ্য সংশোধন', 'alert', '#e5484d'], classified: ['বিজ্ঞাপন রিপোর্ট', 'megaphone', '#0f9fa8'], transport: ['যাতায়াতের তথ্য সংশোধন', 'bus', '#4f6bed'] };
     shell('reports', T('রিপোর্ট'), '', `<p class="muted" style="margin-top:0">${T('ব্যবহারকারীরা ভুল তথ্য, অনুপযুক্ত রিভিউ বা ভুয়া বিজ্ঞাপন সম্পর্কে যা জানিয়েছেন।')}</p>
       <div class="card">${S.reports.map(r => { const [t, ic, c] = K[r.kind] || K.info;
         return `<div class="item" style="align-items:flex-start;${r.done ? 'opacity:.55' : ''}"><span class="thumb" style="--c:${c}">${icon(ic, 20)}</span>
-        <div class="body"><b>${T(t)} · ${r.kind === 'classified' ? `<a href="/app/#/ad/${esc(r.listing_id)}" target="_blank">${esc(r.listingName)}</a>` : `<a href="#/listings/${esc(r.listing_id)}">${esc(r.listingName)}</a>`}</b>
+        <div class="body"><b>${T(t)} · ${r.kind === 'transport' ? `<a href="#/transport">${esc(r.listingName)}</a>` : r.kind === 'classified' ? `<a href="/app/#/ad/${esc(r.listing_id)}" target="_blank">${esc(r.listingName)}</a>` : `<a href="#/listings/${esc(r.listing_id)}">${esc(r.listingName)}</a>`}</b>
         <small>${date(r.created_at)}${r.done ? ' · ' + T('সমাধান হয়েছে') : ''}</small><p>${esc(r.reason)}</p>${r.reviewText ? `<p class="muted">${T('রিভিউ')}: "${esc(r.reviewText)}"</p>` : ''}
         ${r.media ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(r.media.images || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="rvphoto" src="${esc(u)}" alt=""></a>`).join('')}${(r.media.videos || []).map(u => `<video class="rvphoto" src="${esc(u)}" controls preload="none"></video>`).join('')}</div>` : ''}</div>
         <div class="acts">${r.kind === 'review' && r.review_id && !r.done ? `<button class="btn sm red" data-hiderv="${esc(r.review_id)}" data-h="1">${T('রিভিউ লুকান')}</button>` : ''}

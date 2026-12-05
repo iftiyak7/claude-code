@@ -35,7 +35,7 @@ export const NAV = [
     ['reviews', 'msg', 'রিভিউ'], ['reports', 'flag', 'রিপোর্ট', 'reports']]],
   ['ব্যবসা ও আয়', [['payments', 'wallet', 'পেমেন্ট', 'pays'], ['coupons', 'tag', 'কুপন ও অফার'], ['users', 'users', 'ব্যবহারকারী'], ['plans', 'tag', 'প্যাকেজ ও পেমেন্ট সেটিংস', null, true],
     ['ads', 'image', 'বিজ্ঞাপন (Ads)', null, true]]],
-  ['অ্যাপ সাজানো', [['categories', 'grid', 'ক্যাটাগরি', null, true], ['notices', 'bell', 'ঘোষণা'], ['popup', 'sparkle', 'পপআপ', null, true]]],
+  ['অ্যাপ সাজানো', [['categories', 'grid', 'ক্যাটাগরি', null, true], ['notices', 'bell', 'ঘোষণা'], ['transport', 'bus', 'যাতায়াত (বাস/ট্রেন/বিমান)'], ['popup', 'sparkle', 'পপআপ', null, true]]],
   ['সিস্টেম', [['app', 'download', 'অ্যাপ রিলিজ (APK)', null, true], ['settings', 'cog', 'সাধারণ সেটিংস', null, true], ['terms', 'doc', 'শর্তাবলি', null, true], ['admins', 'shield', 'অ্যাডমিন ও নিরাপত্তা']]]
 ];
 export const TITLES = Object.fromEntries(NAV.flatMap(g => g[1]).map(x => [x[0], x[2]]));

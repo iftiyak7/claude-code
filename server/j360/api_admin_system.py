@@ -11,6 +11,7 @@ from .geocode import start_lookup
 from .media import save_image
 from .records import classified_out, listing_out, review_row
 from .store import db, get_setting
+from .validate import clean_transport
 from .util import ApiError, s, to_int, today
 from .web import route
 
@@ -47,6 +48,8 @@ def adm_put_setting(h, key):
             if not re.match(r'^[a-z0-9-]{2,30}$', str(p.get('id'))) or to_int(p.get('price')) is None:
                 raise ApiError(400, 'প্যাকেজের আইডি ও দাম সঠিকভাবে দিন')
             p['price'], p['days'] = to_int(p['price']), to_int(p.get('days')) or 365
+    if key == 'transport':
+        val = clean_transport(val)
     with db() as c:
         if key == 'terms':                         # a new version makes everyone accept again
             old = get_setting(c, 'terms') or {}

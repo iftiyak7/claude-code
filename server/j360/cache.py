@@ -69,6 +69,7 @@ def bootstrap_payload():
     live = pop.get('active') and (pop.get('title') or pop.get('image')) and (pop.get('start') or '') <= t and (not pop.get('end') or pop['end'] >= t)
     out['popup'] = pop if live else None
     out['categories'] = [x for x in out['categories'] or [] if x.get('active', True)]
+    out['transport'] = [x for x in out.get('transport') or [] if x.get('active', True)]
     out['listings'] = listings
     out['classifiedCounts'] = counts
     out['aliases'] = aliases

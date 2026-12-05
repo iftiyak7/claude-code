@@ -5,10 +5,10 @@ const { chromium } = require('playwright');
 const [base, password] = process.argv.slice(2);
 
 const APP = ['#/', '#/emergency', '#/c/hospital', '#/c/restaurant?sort=near', '#/search?q=কাচ্চি', '#/p/h-general', '#/explore', '#/saved',
-  '#/profile', '#/offers', '#/ads/rent', '#/ads/job', '#/add', '#/terms', '#/privacy', '#/login', '#/nope'];
+  '#/profile', '#/offers', '#/ads/rent', '#/ads/job', '#/add', '#/terms', '#/privacy', '#/login', '#/transport', '#/nope'];
 const APP_SIGNED_IN = ['#/account', '#/account?tab=settings', '#/account?tab=ads', '#/account?tab=coupons', '#/post/listing?mode=free', '#/post/listing?mode=paid', '#/post/rent',
   '#/post/job', '#/post/mess', '#/post/tuition'];
-const ADMIN = ['dashboard', 'listings', 'listings/h-general', 'listings/new', 'submissions', 'payments', 'coupons', 'users', 'classifieds', 'reviews',
+const ADMIN = ['dashboard', 'transport', 'listings', 'listings/h-general', 'listings/new', 'submissions', 'payments', 'coupons', 'users', 'classifieds', 'reviews',
   'reports', 'ads', 'notices', 'popup', 'categories', 'plans', 'settings', 'app', 'terms', 'admins'];
 
 (async () => {
@@ -90,6 +90,20 @@ const ADMIN = ['dashboard', 'listings', 'listings/h-general', 'listings/new', 's
   await a.fill('[data-login] [name=username]', 'admin'); await a.fill('[data-login] [name=password]', password);
   await a.press('[data-login] [name=password]', 'Enter'); await a.waitForTimeout(1000);
   for (const r of ADMIN) { at = 'admin ' + r; await visit(a, base + '/admin/#/' + r, '.content > *'); }
+  // transport: the admin adds a route, and the app shows it with its times, fares and off day
+  at = 'admin transport add';
+  await visit(a, base + '/admin/#/transport', '.content > *');
+  await a.click('[data-colnew=transport]'); await a.waitForTimeout(300);
+  await a.fill('.modal [name=operator]', 'পরীক্ষা পরিবহন'); await a.fill('.modal [name=to]', 'ঢাকা');
+  await a.fill('.modal [name=times]', '06:30, 23:45'); await a.fill('.modal [name=fares]', 'এসি = 1200\nনন-এসি = ৬৫০');
+  await a.check('.modal [name=offDays][value="5"]'); await a.click('.modal .mfoot .btn:last-child'); await a.waitForTimeout(800);
+  const tr = (await (await a.request.get(base + '/api/bootstrap')).json()).transport;
+  if (tr.length !== 1 || tr[0].times.join() !== '06:30,23:45' || tr[0].fares[1]?.fare !== 650 || tr[0].offDays.join() !== '5') errors.push('admin transport: route not saved right: ' + JSON.stringify(tr));
+  at = 'app transport';
+  await ap.goto(base + '/app/#/transport'); await ap.reload(); await ap.waitForTimeout(1200);      // fresh data after the admin's change
+  await visit(ap, base + '/app/#/transport', '#app .trcard');
+  await visit(ap, base + '/app/#/transport/' + tr[0].id, '#app .trtimes');
+  if ((await ap.locator('.trweek .off').count()) !== 1) errors.push('app transport: the off day is not marked');
 
   await browser.close();
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
