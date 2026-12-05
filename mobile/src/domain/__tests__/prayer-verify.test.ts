@@ -108,7 +108,7 @@ test('prayer times match an independent algorithm for all 64 districts, every da
       // Karachi method adds 1 minute to Dhuhr after zawal
       const checks: [string, boolean, number][] = [
         ['fajr start', startOk(app.fajr, ref.fajr), app.fajr.getTime() - ref.fajr],
-        ['fajr end (sunrise)', endOk(app.ends.fajr, ref.sunrise), app.ends.fajr.getTime() - ref.sunrise],
+        ['fajr end (sunrise)', endOk(app.ends.fajr, ref.sunrise - 60_000), app.ends.fajr.getTime() - ref.sunrise],
         ['dhuhr start', startOk(app.dhuhr, ref.transit + 60_000), app.dhuhr.getTime() - ref.transit - 60_000],
         ['dhuhr end', endOk(app.ends.dhuhr, ref.asr), app.ends.dhuhr.getTime() - ref.asr],
         ['asr start', startOk(app.asr, ref.asr), app.asr.getTime() - ref.asr],
@@ -123,6 +123,8 @@ test('prayer times match an independent algorithm for all 64 districts, every da
         worst = Math.max(worst, Math.abs(diff));
         checked++;
       }
+      // Fajr's last minute is the minute before the shown sunrise
+      assert.equal(app.ends.fajr.getTime() + 60_000, app.sunrise.getTime(), `${where} fajr end vs sunrise`);
       // windows follow each other without gaps or overlaps
       assert.ok(app.fajr < app.ends.fajr && app.ends.fajr < app.dhuhr && app.dhuhr < app.ends.dhuhr, where);
       assert.ok(app.ends.dhuhr < app.asr && app.asr < app.ends.asr && app.ends.asr < app.maghrib, where);

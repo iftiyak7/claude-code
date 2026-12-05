@@ -84,7 +84,8 @@ export function prayerTimesFor(date: ISODate, s: PrayerSettings): DayPrayerTimes
     maghrib: ceilMin(pt.maghrib),
     isha: ceilMin(pt.isha),
     ends: {
-      fajr: endMin(pt.sunrise),
+      // Fajr ends the minute before sunrise is shown (sunrise 6:30 → Fajr ends 6:29)
+      fajr: new Date(endMin(pt.sunrise).getTime() - MIN),
       dhuhr: endMin(pt.asr),
       asr: endMin(sunset),
       maghrib: endMin(pt.isha),

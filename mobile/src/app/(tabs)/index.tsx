@@ -3,27 +3,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { activeWindow, nextPrayer } from '@/domain/prayer';
 import { amalDueOn, dayStats, medicineDueOn } from '@/domain/progress';
 import type { Amal, PrayerName } from '@/domain/types';
 import { AmalCard } from '@/features/AmalCard';
 import { BannerSlider } from '@/features/BannerSlider';
-import { formatClock, formatCountdown, gregorianDate, hijriDate, useNow, usePrayerTimes, useToday } from '@/features/hooks';
-import { TodayPrayers } from '@/features/TodayPrayers';
-import { areaLabel } from '@/geo/places';
+import { usePrayerTimes, useToday } from '@/features/hooks';
+import { PrayerHero } from '@/features/PrayerHero';
 import { useNum, useT } from '@/i18n';
 import { SURAHS } from '@/quran/data';
-import { unreadCount, useInbox } from '@/notifications/announcements';
 import { allGranted, getSetupStatus } from '@/permissions/reminderSetup';
 import { useData } from '@/store/data';
 import { useLive, useSettings } from '@/store/hooks';
 import {
-  Avatar,
-  Blob,
   Button,
   Card,
   Fab,
-  IconButton,
   Ionicons,
   PressableScale,
   ProgressBar,
@@ -35,7 +29,6 @@ import {
   type IconName,
 } from '@/ui/components';
 import { haptic } from '@/ui/haptics';
-import { MosqueScene } from '@/ui/Illustration';
 import { Text } from '@/ui/Text';
 import { font, radius, space, useTheme } from '@/ui/theme';
 
@@ -46,14 +39,12 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const lang = settings.language;
-  const now = useNow(15_000);
   const date = useToday();
   const { today: times, tomorrow, yesterday } = usePrayerTimes(date);
   const amals = useLive('amals');
   const meds = useLive('medicines');
   const tasks = useLive('tasks');
   const logs = useData((s) => s.logs);
-  const unread = useInbox(unreadCount);
   const quranLast = settings.quran.lastRead;
 
   const [setupOk, setSetupOk] = useState(true);
@@ -76,8 +67,6 @@ export default function Today() {
     [amals, date],
   );
   const stats = useMemo(() => dayStats(date, amals, meds, tasks, logs, settings.waterGoalMl), [date, amals, meds, tasks, logs, settings.waterGoalMl]);
-  const next = nextPrayer(times, tomorrow.fajr, now);
-  const win = activeWindow(times, yesterday, now);
   const todayTasks = tasks.filter((x) => !x.done && x.date && x.date <= date).slice(0, 3);
   const medsDue = meds.filter((m) => medicineDueOn(m, date));
   const medDoses = medsDue.reduce((s, m) => s + m.times.length, 0);
@@ -85,95 +74,13 @@ export default function Today() {
   const water = logs[`${date}|water|water`]?.count ?? 0;
   const pct = stats.due ? stats.done / stats.due : 0;
 
-  const hour = now.getHours();
-  const night = hour >= 18 || hour < 5;
-  const hijri = hijriDate(now, lang);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <Blob size={280} />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + space(4), paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
+        {/* ── Sky header: live prayer ring + today's prayers ─── */}
+        <PrayerHero date={date} times={times} yesterday={yesterday} tomorrow={tomorrow} salah={salah} name={settings.name} />
         <View style={{ paddingHorizontal: space(5) }}>
-          {/* ── Greeting ─────────────────────────────────────── */}
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <Row gap={12}>
-              <PressableScale onPress={() => router.push('/profile')}>
-                <Avatar name={settings.name} size={52} />
-              </PressableScale>
-              <View style={{ flex: 1 }}>
-                <Text style={[font.small, { color: t.muted }]}>{tr.greet.salam},</Text>
-                <Text style={[font.h3, { color: t.text, fontSize: 19 }]} numberOfLines={1}>
-                  {settings.name || tr.appName}
-                </Text>
-              </View>
-              <View>
-                <IconButton icon="notifications-outline" onPress={() => router.push('/inbox')} label={tr.inbox.title} />
-                {unread > 0 && (
-                  <View style={[styles.badge, { backgroundColor: t.primary, borderColor: t.bg }]} pointerEvents="none">
-                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{n(unread > 9 ? '9+' : unread)}</Text>
-                  </View>
-                )}
-              </View>
-              <IconButton icon="options-outline" onPress={() => router.push('/settings')} label={tr.settings} />
-            </Row>
-          </Animated.View>
-
-          {/* ── Next prayer hero ─────────────────────────────── */}
-          <Animated.View entering={FadeInDown.delay(60).duration(450).springify().damping(18)}>
-            <Card style={styles.hero}>
-              <Row style={{ alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[font.small, { color: t.muted }]}>{tr.nextPrayer}</Text>
-                  <Text style={[font.display, { color: t.text, fontSize: 40, lineHeight: 52 }]}>{tr.prayer[next.name]}</Text>
-                  <Text style={[font.body, { color: t.text, fontWeight: '600' }]}>{n(formatClock(next.time, lang))}</Text>
-                </View>
-                <View style={{ marginRight: -8 }}>
-                  <MosqueScene night={night} width={124} />
-                </View>
-              </Row>
-              <View style={[styles.countdown, { backgroundColor: t.primarySoft }]}>
-                <Ionicons name="time-outline" size={15} color={t.primaryDeep} />
-                <Text style={[font.small, { color: t.primaryDeep, fontWeight: '700' }]} numberOfLines={1}>
-                  {tr.ptimes.left(n(formatCountdown(next.time.getTime() - now.getTime(), lang)))}
-                </Text>
-              </View>
-
-              {win && (
-                <View style={[styles.nowBox, { backgroundColor: t.surface2 }]}>
-                  <View style={styles.nowTop}>
-                    <View style={[styles.liveDot, { backgroundColor: t.success }]} />
-                    <Text style={[font.small, { color: t.text, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
-                      {tr.ptimes.now}: {tr.prayer[win.name]}
-                    </Text>
-                    <Text style={[font.small, { color: t.muted }]} numberOfLines={1}>
-                      {tr.ptimes.end} <Text style={{ color: t.text, fontWeight: '700' }}>{n(formatClock(win.end, lang))}</Text>
-                    </Text>
-                  </View>
-                  <ProgressBar
-                    progress={(now.getTime() - win.start.getTime()) / Math.max(1, win.end.getTime() + 60_000 - win.start.getTime())}
-                    color={t.success}
-                    track={t.border}
-                    height={6}
-                  />
-                </View>
-              )}
-
-              <View style={styles.metaRow}>
-                <Text style={[font.tiny, { color: t.muted, fontWeight: '500', flex: 1 }]} numberOfLines={2}>
-                  {gregorianDate(now, lang)}
-                  {hijri ? `  ·  ${hijri}` : ''}
-                </Text>
-                <PressableScale onPress={() => router.push('/location')} scaleTo={0.95} style={[styles.areaChip, { backgroundColor: settings.location ? t.surface2 : t.goldSoft }]}>
-                  <Ionicons name="location" size={14} color={settings.location ? t.primary : t.gold} />
-                  <Text style={[font.tiny, { color: t.text, fontWeight: '600', flexShrink: 1 }]} numberOfLines={1}>
-                    {areaLabel(settings.location, lang) ?? tr.area.choose}
-                  </Text>
-                </PressableScale>
-              </View>
-            </Card>
-            <TodayPrayers date={date} times={times} salah={salah} active={win && now >= times.fajr ? win.name : null} now={now} />
-          </Animated.View>
-
           {!setupOk && (
             <Animated.View entering={FadeInDown}>
               <Card style={[styles.notif, { backgroundColor: t.ink }]} onPress={() => router.push('/setup')}>
